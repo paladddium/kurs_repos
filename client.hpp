@@ -15,7 +15,6 @@ class BaseClient
 		std::shared_ptr<Zakaz> m_zList[MAX_LIMIT]{};
 		bool CheckAbility() const;
 		int GetActiveCount() const;
-		std::string_view GetName() const;
 		void AddActiveCount();
 		
 	public:
@@ -26,8 +25,10 @@ class BaseClient
 		BaseClient& operator=(const BaseClient&);
 		BaseClient& operator=(BaseClient&&) noexcept;
 		virtual ~BaseClient();
-		virtual std::shared_ptr<Zakaz> MakeZakaz(int) = 0;
+		virtual std::shared_ptr<Zakaz> MakeZakaz(bool how = false) = 0;
 		virtual std::unique_ptr<BaseClient> Clone() const = 0;
+		virtual void About();
+		std::string_view GetName() const;
 };
 
 class FClient : public BaseClient
@@ -40,8 +41,9 @@ class FClient : public BaseClient
 		FClient& operator=(const FClient&);
 		FClient& operator=(FClient&&) noexcept;
 		~FClient() override;
-		std::shared_ptr<Zakaz> MakeZakaz(int) override;
+		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
+		void About() override;
 };
 
 class UClient : public BaseClient
@@ -54,6 +56,7 @@ class UClient : public BaseClient
 		UClient& operator=(const UClient&);
 		UClient& operator=(UClient&&) noexcept;
 		~UClient() override;
-		std::shared_ptr<Zakaz> MakeZakaz(int) override;
+		std::shared_ptr<Zakaz> MakeZakaz(bool how) override;
 		std::unique_ptr<BaseClient> Clone() const override;
+		void About() override final;
 };

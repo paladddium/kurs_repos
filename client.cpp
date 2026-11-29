@@ -100,6 +100,11 @@ void BaseClient::AddActiveCount()
 	}
 }
 
+void BaseClient::About()
+{
+	cout << "This is BaseClient about\n";
+}
+
 
 FClient::FClient()
 	: BaseClient{}
@@ -138,13 +143,13 @@ FClient::~FClient()
 	cout << "FClient destructor\n";
 }
 
-std::shared_ptr<Zakaz> FClient::MakeZakaz(int id)
+std::shared_ptr<Zakaz> FClient::MakeZakaz(bool how)
 {
 	if (CheckAbility())
 	{
 		int x = GetActiveCount();
 		m_zList[x] = make_shared<Zakaz>(0);
-		m_zList[x]->FormZakaz(id);
+		m_zList[x]->FormZakaz();
 		AddActiveCount();
 		return m_zList[x];
 	}
@@ -159,6 +164,12 @@ std::unique_ptr<BaseClient> FClient::Clone() const
 {
 	cout << "FClient clone\n";
 	return std::make_unique<FClient>(*this);
+}
+
+void FClient::About()
+{
+	BaseClient::About();
+	cout << "About: FClient is BaseClient child, no deep copy\n";
 }
 
 UClient::UClient()
@@ -219,13 +230,13 @@ UClient::~UClient()
 	cout << "UClient destructor\n";
 }
 
-std::shared_ptr<Zakaz> UClient::MakeZakaz(int id)
+std::shared_ptr<Zakaz> UClient::MakeZakaz(bool how)
 {
 	if (CheckAbility())
 	{
 		int x = GetActiveCount();
 		m_zList[x] = make_shared<Zakaz>(0);
-		m_zList[x]->FormZakaz(id);
+		m_zList[x]->FormZakaz(how);
 		AddActiveCount();
 		return m_zList[x];
 	}
@@ -240,4 +251,9 @@ std::unique_ptr<BaseClient> UClient::Clone() const
 {
 	cout << "UClient clone\n";
 	return std::make_unique<UClient>(*this);
+}
+
+void UClient::About()
+{
+	cout << "About: UClient is BaseClient child, it HAS deep copy\n";
 }
