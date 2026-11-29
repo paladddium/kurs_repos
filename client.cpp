@@ -155,7 +155,69 @@ std::shared_ptr<Zakaz> FClient::MakeZakaz(int id)
 	}
 }
 
-UClient::UClient(std::string_view name) : BaseClient{ name } {}
+std::unique_ptr<BaseClient> FClient::Clone() const
+{
+	cout << "FClient clone\n";
+	return std::make_unique<FClient>(*this);
+}
+
+UClient::UClient()
+	: BaseClient{}
+{
+	cout << "UClient constructor, no parameter\n";
+}
+UClient::UClient(std::string_view name)
+	: BaseClient{ name }
+{
+	cout << "UClient constructor, with parameters\n";
+}
+UClient::UClient(const UClient& other)
+	: BaseClient{ other }
+{
+	cout << "UClient constructor, copy\n";
+	for (int i = 0; i < MAX_LIMIT; i++)
+	{
+		if (other.m_zList[i] != nullptr)
+		{
+			m_zList[i] = std::make_shared<Zakaz>(*other.m_zList[i]);
+		}
+	}
+}
+UClient::UClient(UClient&& other) noexcept
+	: BaseClient{ move(other) }
+{
+	cout << "UClient constructor, move\n";
+}
+UClient& UClient::operator=(const UClient& other)
+{
+	BaseClient::operator=(other);
+	cout << "UClient operator, copy\n";
+	if (this == &other)
+	{
+		return *this;
+	}
+	else
+	{
+		for (int i = 0; i < MAX_LIMIT; i++)
+		{
+			if (other.m_zList[i] != nullptr)
+			{
+				m_zList[i] = std::make_shared<Zakaz>(*other.m_zList[i]);
+			}
+		}
+		return *this;
+	}
+}
+UClient& UClient::operator=(UClient&& other) noexcept
+{
+	BaseClient::operator=(move(other));
+	cout << "UClient operator, move\n";
+	return *this;
+}
+UClient::~UClient()
+{
+	cout << "UClient destructor\n";
+}
 
 std::shared_ptr<Zakaz> UClient::MakeZakaz(int id)
 {
@@ -172,4 +234,10 @@ std::shared_ptr<Zakaz> UClient::MakeZakaz(int id)
 		cout << "Client '" << GetName() << "' tried to get more delivery than he given!\n";
 		return nullptr;
 	}
+}
+
+std::unique_ptr<BaseClient> UClient::Clone() const
+{
+	cout << "UClient clone\n";
+	return std::make_unique<UClient>(*this);
 }

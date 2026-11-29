@@ -7,11 +7,11 @@
 class BaseClient
 {
 	private:
-		static constexpr int MAX_LIMIT{ 2 };
 		int m_activeCount{ 0 };
 		std::string m_name{};
 
 	protected:
+		static constexpr int MAX_LIMIT{ 2 };
 		std::shared_ptr<Zakaz> m_zList[MAX_LIMIT]{};
 		bool CheckAbility() const;
 		int GetActiveCount() const;
@@ -27,6 +27,7 @@ class BaseClient
 		BaseClient& operator=(BaseClient&&) noexcept;
 		virtual ~BaseClient();
 		virtual std::shared_ptr<Zakaz> MakeZakaz(int) = 0;
+		virtual std::unique_ptr<BaseClient> Clone() const = 0;
 };
 
 class FClient : public BaseClient
@@ -40,11 +41,19 @@ class FClient : public BaseClient
 		FClient& operator=(FClient&&) noexcept;
 		~FClient() override;
 		std::shared_ptr<Zakaz> MakeZakaz(int) override;
+		std::unique_ptr<BaseClient> Clone() const override;
 };
 
 class UClient : public BaseClient
 {
 	public:
+		UClient();
 		UClient(std::string_view);
+		UClient(const UClient&);
+		UClient(UClient&&) noexcept;
+		UClient& operator=(const UClient&);
+		UClient& operator=(UClient&&) noexcept;
+		~UClient() override;
 		std::shared_ptr<Zakaz> MakeZakaz(int) override;
+		std::unique_ptr<BaseClient> Clone() const override;
 };
