@@ -105,6 +105,14 @@ void BaseClient::About()
 	cout << "This is BaseClient about\n";
 }
 
+void BaseClient::ZList() const
+{
+	for (int i = 0; i < m_activeCount; i++)
+	{
+		cout << "Client: " << this->GetName() << " has: #" << m_zList[i]->getID() << " zakaz\n";
+	}
+}
+
 
 FClient::FClient()
 	: BaseClient{}

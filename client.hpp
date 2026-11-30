@@ -29,6 +29,7 @@ class BaseClient
 		virtual std::unique_ptr<BaseClient> Clone() const = 0;
 		virtual void About();
 		std::string_view GetName() const;
+		void ZList() const;
 };
 
 class FClient : public BaseClient
