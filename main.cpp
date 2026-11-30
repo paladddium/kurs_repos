@@ -50,7 +50,7 @@ int main()
 		FClient fmove = move(def);
 		fmove = move(Forig);
 
-		string tName = { fmove.GetName() };
+		string tName { fmove.GetName() };
 		cout << "First letter in client`s name was: " << tName.substr(0, 1) << "\n";
 		if (tName == "Kolya")
 		{

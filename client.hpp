@@ -57,7 +57,7 @@ class UClient : public BaseClient
 		UClient& operator=(const UClient&);
 		UClient& operator=(UClient&&) noexcept;
 		~UClient() override;
-		std::shared_ptr<Zakaz> MakeZakaz(bool how) override;
+		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
 		void About() override final;
 };

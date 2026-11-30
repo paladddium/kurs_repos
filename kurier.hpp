@@ -18,5 +18,5 @@ class Kurier
 		~Kurier();
 		void getZakaz(std::shared_ptr<Zakaz>);
 		void checkZakaz() const;
-		void CheckAbility(const Zakaz&);
+		void CheckAbility(Zakaz&);
 };
