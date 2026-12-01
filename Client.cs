@@ -39,6 +39,23 @@ namespace DeliveryApp
         {
             return "It`s BaseClient about\n";
         }
+
+        public BaseClient ShallowCopy() => (BaseClient)MemberwiseClone();
+
+        public BaseClient DeepCopy()
+        {
+            var copy = (BaseClient)MemberwiseClone();
+            copy._zList = new Zakaz[Limit];
+            for(int i = 0; i < Limit; i++)
+            {
+                if (_zList[i] != null)
+                {
+                    copy._zList[i] = new Zakaz(_zList[i].Id);
+                }
+
+            }
+            return copy;
+        }
     }
 
 
