@@ -63,7 +63,7 @@ namespace DeliveryApp
     {
         public FClient(string Name) : base(Name) {}
 
-        public override void MakeZakaz(bool how)
+        public override void MakeZakaz(bool how = false)
         {
             if (_activeCount < Limit)
             {
@@ -88,7 +88,7 @@ namespace DeliveryApp
     {
         public UClient(string Name) : base(Name) { }
 
-        public override void MakeZakaz(bool how)
+        public override void MakeZakaz(bool how = false)
         {
             if (_activeCount < Limit)
             {
