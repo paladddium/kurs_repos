@@ -23,6 +23,10 @@ namespace DeliveryApp
         {
             Id = IncrementID();
             How = how;
+            if(how)
+            {
+                Console.WriteLine($"Delivery #{Id} is special");
+            }
             Console.WriteLine($"Delivery described #{Id}");
         }
 
