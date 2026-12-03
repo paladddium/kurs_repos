@@ -4,16 +4,60 @@
 #include <memory>
 #include "Zakaz.hpp"
 
-class Client
+class BaseClient
 {
 	private:
-		static constexpr int m_limit = 2;
-		int m_activeCount = 0;
-		std::shared_ptr<Zakaz> m_zList[m_limit];
-		std::string m_name;
+		int m_activeCount{ 0 };
+		std::string m_name{};
 
+	protected:
+		static constexpr int MAX_LIMIT{ 2 };
+		std::shared_ptr<Zakaz> m_zList[MAX_LIMIT]{};
+		bool CheckAbility() const;
+		int GetActiveCount() const;
+		void AddActiveCount();
+		
 	public:
-		Client(std::string_view);
-		~Client();
-		std::shared_ptr<Zakaz> MakeZakaz(int);
+		BaseClient();
+		BaseClient(std::string_view);
+		BaseClient(const BaseClient&);
+		BaseClient(BaseClient&&) noexcept;
+		BaseClient& operator=(const BaseClient&);
+		BaseClient& operator=(BaseClient&&) noexcept;
+		virtual ~BaseClient();
+		virtual std::shared_ptr<Zakaz> MakeZakaz(bool how = false) = 0;
+		virtual std::unique_ptr<BaseClient> Clone() const = 0;
+		virtual void About();
+		std::string_view GetName() const;
+		void ZList() const;
+};
+
+class FClient : public BaseClient
+{
+	public:
+		FClient();
+		FClient(std::string_view);
+		FClient(const FClient&);
+		FClient(FClient&&) noexcept;
+		FClient& operator=(const FClient&);
+		FClient& operator=(FClient&&) noexcept;
+		~FClient() override;
+		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
+		std::unique_ptr<BaseClient> Clone() const override;
+		void About() override;
+};
+
+class UClient : public BaseClient
+{
+	public:
+		UClient();
+		UClient(std::string_view);
+		UClient(const UClient&);
+		UClient(UClient&&) noexcept;
+		UClient& operator=(const UClient&);
+		UClient& operator=(UClient&&) noexcept;
+		~UClient() override;
+		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
+		std::unique_ptr<BaseClient> Clone() const override;
+		void About() override final;
 };

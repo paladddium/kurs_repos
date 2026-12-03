@@ -2,7 +2,8 @@
 #include <string>
 #include <string_view>
 #include <memory>
-#include "Zakaz.hpp"
+
+class Zakaz;
 
 class Kurier
 {
@@ -17,4 +18,5 @@ class Kurier
 		~Kurier();
 		void getZakaz(std::shared_ptr<Zakaz>);
 		void checkZakaz() const;
+		void CheckAbility(Zakaz&);
 };

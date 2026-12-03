@@ -45,3 +45,8 @@ void Kurier::checkZakaz() const
 		}
 	}
 }
+
+void Kurier::CheckAbility(Zakaz& z)
+{
+	cout << "This time. Every courier able to get this #" << z.getID() << " zakaz\n";
+}
