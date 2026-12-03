@@ -1,51 +1,36 @@
 ﻿using DeliveryApp;
 using System.Runtime.CompilerServices;
+using static System.Console;
+using ClientList = System.Collections.Generic.List<DeliveryApp.BaseClient>;
 
-var a = new KurierTypeBonuses { Peshiy = 1.0, Avto = 1.2 };
-var b = a;
-b.Peshiy = 1.1;
-Console.WriteLine(a.Peshiy);
+ClientList clients = new ClientList();
+clients.Add(new FClient("Vlad"));
+clients.Add(new UClient("GmBH Farben"));
 
-Console.WriteLine("Demonstration Software");
-
-Kurier kurier1 = new Kurier("Petr");
-
-Console.WriteLine(kurier1.JobGoal);
-Kurier kurier2 = kurier1;
-kurier2.JobGoal = "Коплю на пентхаус";
-Console.WriteLine(kurier1.JobGoal);
-
-using (Client client1 = new Client("Vlad"))
+foreach (var client in clients)
 {
-    client1.MakeZakaz(4);
-    client1.MakeZakaz(5);
-
-    client1.GiveZakaz(0, kurier1);
-    Console.WriteLine(kurier1);
-
-    client1.GiveZakaz(1, kurier1);
-    Console.WriteLine(kurier1);
-
-    client1.MakeZakaz(6);
-    client1.PrintZakaz(0);
-    client1.PrintZakaz(1);
+    WriteLine(client.About());
+    client.MakeZakaz(true);
 }
 
-[MethodImpl(MethodImplOptions.NoInlining)]
-static WeakReference<Kurier> CreateTemporary()
+FClient a = new FClient("Client1");
+FClient b = (FClient)a.ShallowCopy();
+FClient c = (FClient)a.DeepCopy();
+
+a.MakeZakaz();
+b.PrintZakaz(0);
+c.PrintZakaz(0);
+
+Kurier kur1 = new Kurier("Nadya");
+Zakaz ztest = new Zakaz(10);
+
+ztest.CheckAbility(kur1);
+
+Zakaz zmatch = new Zakaz(10);
+
+if(ztest.Equals(zmatch))
 {
-    var temp = new Kurier("Denis");
-    return new WeakReference<Kurier>(temp);
+    WriteLine($"Two zakazes with id #{ztest.Id} - same");
 }
-var watcher = CreateTemporary();
-GC.Collect();
-GC.WaitForPendingFinalizers();
-Console.WriteLine(watcher.TryGetTarget(out _));
 
 Console.ReadLine();
-
-public struct KurierTypeBonuses
-{
-    public double Peshiy;
-    public double Avto;
-}
