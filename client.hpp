@@ -32,7 +32,7 @@ class BaseClient
 		BaseClient(BaseClient&&) noexcept;
 		BaseClient& operator=(const BaseClient&);
 		BaseClient& operator=(BaseClient&&) noexcept;
-		virtual ~BaseClient();
+		virtual ~BaseClient() noexcept;
 		virtual std::unique_ptr<BaseClient> Clone() const = 0;
 		virtual void About();
 		std::string_view GetName() const;
@@ -50,7 +50,7 @@ class FClient : public BaseClient, public IMakeZakaz
 		FClient(FClient&&) noexcept;
 		FClient& operator=(const FClient&);
 		FClient& operator=(FClient&&) noexcept;
-		~FClient() override;
+		~FClient() noexcept override;
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
 		void About() override;
@@ -67,7 +67,7 @@ class UClient : public BaseClient, public IMakeZakaz
 		UClient(UClient&&) noexcept;
 		UClient& operator=(const UClient&);
 		UClient& operator=(UClient&&) noexcept;
-		~UClient() override;
+		~UClient() noexcept override;
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
 		void About() override final;

@@ -1,5 +1,6 @@
 #include "client.hpp"
 #include <iostream>
+#include "error.hpp"
 
 using namespace std;
 
@@ -71,7 +72,7 @@ BaseClient& BaseClient:: operator=(BaseClient&& other) noexcept
 	return *this;
 }
 
-BaseClient::~BaseClient()
+BaseClient::~BaseClient() noexcept
 {
 	cout << "BaseClient destructor\n";
 	cout << "Client '" << m_name << "' offline.\n";
@@ -79,7 +80,14 @@ BaseClient::~BaseClient()
 
 bool BaseClient::CheckAbility() const
 {
-	return (m_activeCount < MAX_LIMIT);
+	if (m_activeCount < MAX_LIMIT)
+	{
+		return true;
+	}
+	else
+	{
+		throw NoNewOrdersAvailable(m_name);
+	}
 }
 
 int BaseClient::GetActiveCount() const
@@ -146,26 +154,19 @@ FClient& FClient::operator=(FClient&& other) noexcept
 	cout << "FClient operator, move\n";
 	return *this;
 }
-FClient::~FClient()
+FClient::~FClient() noexcept
 {
 	cout << "FClient destructor\n";
 }
 
 std::shared_ptr<Zakaz> FClient::MakeZakaz(bool how)
 {
-	if (CheckAbility())
-	{
-		int x = GetActiveCount();
-		m_zList[x] = make_shared<Zakaz>(0);
-		m_zList[x]->FormZakaz();
-		AddActiveCount();
-		return m_zList[x];
-	}
-	else
-	{
-		cout << "Client '" << GetName() << "' tried to get more delivery than he given!\n";
-		return nullptr;
-	}
+	CheckAbility();
+	int x = GetActiveCount();
+	m_zList[x] = make_shared<Zakaz>(0);
+	m_zList[x]->FormZakaz();
+	AddActiveCount();
+	return m_zList[x];
 }
 
 std::unique_ptr<BaseClient> FClient::Clone() const
@@ -233,26 +234,19 @@ UClient& UClient::operator=(UClient&& other) noexcept
 	cout << "UClient operator, move\n";
 	return *this;
 }
-UClient::~UClient()
+UClient::~UClient() noexcept
 {
 	cout << "UClient destructor\n";
 }
 
 std::shared_ptr<Zakaz> UClient::MakeZakaz(bool how)
 {
-	if (CheckAbility())
-	{
-		int x = GetActiveCount();
-		m_zList[x] = make_shared<Zakaz>(0);
-		m_zList[x]->FormZakaz(how);
-		AddActiveCount();
-		return m_zList[x];
-	}
-	else
-	{
-		cout << "Client '" << GetName() << "' tried to get more delivery than he given!\n";
-		return nullptr;
-	}
+	CheckAbility();
+	int x = GetActiveCount();
+	m_zList[x] = make_shared<Zakaz>(0);
+	m_zList[x]->FormZakaz(how);
+	AddActiveCount();
+	return m_zList[x];
 }
 
 std::unique_ptr<BaseClient> UClient::Clone() const
@@ -276,4 +270,24 @@ GuestClient::GuestClient(std::string_view name)
 	: BaseClient{ name }
 {
 	cout << "GuestClient constructor, with parameters\n";
+}
+
+void BaseClient::Connection1()
+{
+	cout << "(BaseClient) Its LATE CONNECT\n";
+}
+
+void BaseClient::Connection2()
+{
+	cout << "(BaseClient) Its EARLY CONNECT\n";
+}
+
+void FClient::Connection1()
+{
+	cout << "(FClient) Its LATE CONNECT\n";
+}
+
+void FClient::Connection2()
+{
+	cout << "(FClient) Its EARLY CONNECT\n";
 }

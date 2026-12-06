@@ -11,7 +11,7 @@ class Zakaz
 
 	public:
 		Zakaz(int id = 0);
-		~Zakaz();
+		~Zakaz() noexcept;
 		static void GloballIDIncrement();
 		void FormZakaz(bool isspec = false);
 		void aliveStatus();

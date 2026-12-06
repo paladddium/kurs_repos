@@ -5,13 +5,14 @@
 #include <iostream>
 using namespace std;
 
-Kurier::Kurier(string_view name)
+Kurier::Kurier(string_view name, std::unique_ptr<IAbility> ability)
 {
+	m_ability = std::move(ability);
 	m_name = string(name);
 	cout << "Courier '" << m_name << "' online.\n";
 }
 
-Kurier::~Kurier()
+Kurier::~Kurier() noexcept
 {
 	cout << "Courier '" << m_name << "' offline.\n";
 }
@@ -48,5 +49,16 @@ void Kurier::checkZakaz() const
 
 void Kurier::CheckAbility(Zakaz& z)
 {
-	cout << "This time. Every courier able to get this #" << z.getID() << " zakaz\n";
+	string ability = (m_ability->Ability()) ? "ABLE" : "NOT ABLE";
+	cout << "Kurier " << m_name << " is " << ability << " to realize #" << z.getID() << " zakaz\n";
+}
+
+bool AbilityBicycle::Ability()
+{
+	return false;
+}
+
+bool AbilityCar::Ability()
+{
+	return true;
 }
