@@ -1,6 +1,6 @@
 namespace DeliveryApp
 {
-    public class Kurier : IDisposable
+    public class Kurier
     {
         private const int Limit = 2;
         private int _activeCount = 0;
@@ -56,6 +56,11 @@ namespace DeliveryApp
         public void Dispose()
         {
             Console.WriteLine($"Kurier {_name} offline");
+        }
+
+        public bool CheckAbility(Zakaz z)
+        {
+            return true;
         }
     }
 }

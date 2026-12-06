@@ -1,20 +1,32 @@
 namespace DeliveryApp
 {
-    public class Zakaz : IDisposable
+    public class Zakaz
     {
-        public int Id { get; private set; }
+        private static int globalID = 0;
+        public int Id { get; private set; } = 0;
         private bool _isAlive = false;
+        public bool How {  get; private set; }
 
-        public Zakaz(int id2 = 0)
+        private static int IncrementID()
         {
-            _isAlive = true;
+            return ++globalID;
+        }
+
+        public Zakaz(int id2)
+        {
             Id = id2;
+            _isAlive = true;
             Console.WriteLine($"Delivery created #{Id}");
         }
 
-        public void FormZakaz(int id2)
+        public void FormZakaz(bool how = false)
         {
-            Id = id2;
+            Id = IncrementID();
+            How = how;
+            if(how)
+            {
+                Console.WriteLine($"Delivery #{Id} is special");
+            }
             Console.WriteLine($"Delivery described #{Id}");
         }
 
@@ -24,10 +36,12 @@ namespace DeliveryApp
             return $"{status}";
         }
 
-        public void Dispose()
+        public bool CheckAbility(Kurier kur)
         {
-            _isAlive = false;
-            Console.WriteLine($"Delivery #{Id} closed");
+            return kur.CheckAbility(this);
         }
+
+        public override bool Equals(object? obj) => obj is Zakaz other && Id == other.Id;
+        public override int GetHashCode() => Id.GetHashCode();
     }
 }
