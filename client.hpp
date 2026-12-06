@@ -4,6 +4,14 @@
 #include <memory>
 #include "Zakaz.hpp"
 
+class IMakeZakaz
+{
+	public:
+		virtual ~IMakeZakaz() = default;
+
+		virtual std::shared_ptr<Zakaz> MakeZakaz(bool how = false) = 0;
+};
+
 class BaseClient
 {
 	private:
@@ -25,14 +33,15 @@ class BaseClient
 		BaseClient& operator=(const BaseClient&);
 		BaseClient& operator=(BaseClient&&) noexcept;
 		virtual ~BaseClient();
-		virtual std::shared_ptr<Zakaz> MakeZakaz(bool how = false) = 0;
 		virtual std::unique_ptr<BaseClient> Clone() const = 0;
 		virtual void About();
 		std::string_view GetName() const;
 		void ZList() const;
+		virtual void Connection1();
+		void Connection2();
 };
 
-class FClient : public BaseClient
+class FClient : public BaseClient, public IMakeZakaz
 {
 	public:
 		FClient();
@@ -45,9 +54,11 @@ class FClient : public BaseClient
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
 		void About() override;
+		void Connection1() override;
+		void Connection2();
 };
 
-class UClient : public BaseClient
+class UClient : public BaseClient, public IMakeZakaz
 {
 	public:
 		UClient();
@@ -60,4 +71,11 @@ class UClient : public BaseClient
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
 		void About() override final;
+};
+
+class GuestClient : public BaseClient
+{
+	public:
+		GuestClient(std::string_view);
+		std::unique_ptr<BaseClient> Clone() const override;
 };

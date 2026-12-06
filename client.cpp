@@ -265,3 +265,15 @@ void UClient::About()
 {
 	cout << "About: UClient is BaseClient child, it HAS deep copy\n";
 }
+
+std::unique_ptr<BaseClient> GuestClient::Clone() const
+{
+	cout << "GuestClient clone\n";
+	return std::make_unique<GuestClient>(*this);
+}
+
+GuestClient::GuestClient(std::string_view name)
+	: BaseClient{ name }
+{
+	cout << "GuestClient constructor, with parameters\n";
+}
