@@ -58,7 +58,7 @@ int main()
 		}
 		catch (const NoNewOrdersAvailable& error)
 		{
-			std::cout << error.what() << " — order denied by system\n";
+			std::cout << error.what() << " - order denied by system\n";
 		}
 		catch (const std::exception& error)
 		{
