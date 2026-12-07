@@ -3,34 +3,22 @@ using System.Runtime.CompilerServices;
 using static System.Console;
 using ClientList = System.Collections.Generic.List<DeliveryApp.BaseClient>;
 
+void OrderZ(IMakeZakaz order, bool how = false)
+{
+    order.MakeZakaz(how);
+}
+
 ClientList clients = new ClientList();
-clients.Add(new FClient("Vlad"));
-clients.Add(new UClient("GmBH Farben"));
 
-foreach (var client in clients)
-{
-    WriteLine(client.About());
-    client.MakeZakaz(true);
-}
+var fc = new FClient("Vlad");
+var uc = new UClient("GmbH Farben");
+var gc = new GuestClient("Guest_4");
 
-FClient a = new FClient("Client1");
-FClient b = (FClient)a.ShallowCopy();
-FClient c = (FClient)a.DeepCopy();
+OrderZ(fc, false);
+OrderZ(uc, false);
 
-a.MakeZakaz();
-b.PrintZakaz(0);
-c.PrintZakaz(0);
-
-Kurier kur1 = new Kurier("Nadya");
-Zakaz ztest = new Zakaz(10);
-
-ztest.CheckAbility(kur1);
-
-Zakaz zmatch = new Zakaz(10);
-
-if(ztest.Equals(zmatch))
-{
-    WriteLine($"Two zakazes with id #{ztest.Id} - same");
-}
+BaseClient bc = fc;
+bc.ConnectEarly();
+bc.ConnectLate();
 
 Console.ReadLine();

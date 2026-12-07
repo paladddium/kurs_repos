@@ -1,5 +1,10 @@
 namespace DeliveryApp
 {
+    public interface IMakeZakaz
+    {
+        public abstract void MakeZakaz(bool how = false);
+    }
+
     public abstract class BaseClient
     {
         protected const int Limit = 2;
@@ -16,8 +21,6 @@ namespace DeliveryApp
                 _zList[i] = new Zakaz(0);
             }
         }
-
-        public abstract void MakeZakaz(bool how = false);
 
         public void GiveZakaz(int id, Kurier kur)
         {
@@ -56,14 +59,24 @@ namespace DeliveryApp
             }
             return copy;
         }
+
+        public void ConnectEarly()
+        {
+            Console.WriteLine("EARLY CONNECT! BaseClient\n");
+        }
+
+        public virtual void ConnectLate()
+        {
+            Console.WriteLine("LATE CONNECT! BaseClient\n");
+        }
     }
 
 
-    public class FClient : BaseClient
+    public class FClient : BaseClient, IMakeZakaz
     {
         public FClient(string Name) : base(Name) {}
 
-        public override void MakeZakaz(bool how = false)
+        public void MakeZakaz(bool how = false)
         {
             if (_activeCount < Limit)
             {
@@ -82,13 +95,23 @@ namespace DeliveryApp
             string b = "It`s FClient about\n";
             return (a + b);
         }
+
+        public new void ConnectEarly()
+        {
+            Console.WriteLine("EARLY CONNECT! FClient\n");
+        }
+
+        public override void ConnectLate()
+        {
+            Console.WriteLine("LATE CONNECT! FClient\n");
+        }
     }
 
-    public sealed class UClient : BaseClient
+    public sealed class UClient : BaseClient, IMakeZakaz
     {
         public UClient(string Name) : base(Name) { }
 
-        public override void MakeZakaz(bool how = false)
+        public void MakeZakaz(bool how = false)
         {
             if (_activeCount < Limit)
             {
@@ -105,5 +128,10 @@ namespace DeliveryApp
         {
             return "It`s UClient about\n";
         }
+    }
+
+    public class GuestClient : BaseClient
+    {
+        public GuestClient(string Name) : base(Name) { }
     }
 }
