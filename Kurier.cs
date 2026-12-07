@@ -1,17 +1,40 @@
 namespace DeliveryApp
 {
-    public class Kurier
+    public interface IAbility
+    {
+        public bool Ability();
+    }
+
+    public class AbilityBicycle : IAbility
+    {
+        public bool Ability()
+        {
+            return false;
+        }
+    }
+
+    public class AbilityCar : IAbility
+    {
+        public bool Ability()
+        {
+            return true;
+        }
+    }
+
+    public class Kurier : IComparable<Kurier>
     {
         private const int Limit = 2;
         private int _activeCount = 0;
         private Zakaz[] _zList = new Zakaz[Limit];
-        private string _name;
+        public string _name { get; private set; }
+        private IAbility _ability;
 
         public string JobGoal { get; set; } = "Коплю на инфинити";
 
-        public Kurier(string name)
+        public Kurier(string name, IAbility ability)
         {
             _name = name;
+            _ability = ability;
             Console.WriteLine($"Kurier {_name} online");
         }
 
@@ -60,7 +83,9 @@ namespace DeliveryApp
 
         public bool CheckAbility(Zakaz z)
         {
-            return true;
+            return _ability.Ability();
         }
+
+        public int CompareTo(Kurier? other) => string.Compare(_name, other?._name, StringComparison.CurrentCulture);
     }
 }

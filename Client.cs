@@ -85,7 +85,7 @@ namespace DeliveryApp
             }
             else
             {
-                Console.WriteLine($"Client {_name} tried to get more delivery than he given!");
+                throw new NoNewOrdersAvailableException(_name);
             }
         }
 
@@ -120,7 +120,7 @@ namespace DeliveryApp
             }
             else
             {
-                Console.WriteLine($"Client {_name} tried to get more delivery than he given!");
+                throw new NoNewOrdersAvailableException(_name);
             }
         }
 
