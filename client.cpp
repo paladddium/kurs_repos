@@ -1,6 +1,7 @@
 #include "client.hpp"
 #include <iostream>
 #include "error.hpp"
+#include <string>
 
 using namespace std;
 
@@ -108,9 +109,9 @@ void BaseClient::AddActiveCount()
 	}
 }
 
-void BaseClient::About()
+string BaseClient::About() const
 {
-	cout << "This is BaseClient about\n";
+	return "This is BaseClient about\n";
 }
 
 void BaseClient::ZList() const
@@ -164,7 +165,7 @@ std::shared_ptr<Zakaz> FClient::MakeZakaz(bool how)
 	CheckAbility();
 	int x = GetActiveCount();
 	m_zList[x] = make_shared<Zakaz>(0);
-	m_zList[x]->FormZakaz();
+	m_zList[x]->FormZakaz(how);
 	AddActiveCount();
 	return m_zList[x];
 }
@@ -175,10 +176,9 @@ std::unique_ptr<BaseClient> FClient::Clone() const
 	return std::make_unique<FClient>(*this);
 }
 
-void FClient::About()
+string FClient::About() const
 {
-	BaseClient::About();
-	cout << "About: FClient is BaseClient child, no deep copy\n";
+	return "About: FClient is BaseClient child, no deep copy\n";
 }
 
 UClient::UClient()
@@ -255,9 +255,9 @@ std::unique_ptr<BaseClient> UClient::Clone() const
 	return std::make_unique<UClient>(*this);
 }
 
-void UClient::About()
+string UClient::About() const
 {
-	cout << "About: UClient is BaseClient child, it HAS deep copy\n";
+	return "About: UClient is BaseClient child, it HAS deep copy\n";
 }
 
 std::unique_ptr<BaseClient> GuestClient::Clone() const
@@ -290,4 +290,10 @@ void FClient::Connection1()
 void FClient::Connection2()
 {
 	cout << "(FClient) Its EARLY CONNECT\n";
+}
+
+std::ostream& operator<<(std::ostream& out, const BaseClient& client)
+{
+	out << client.About();
+	return out;
 }

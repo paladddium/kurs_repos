@@ -3,6 +3,7 @@
 #include <string_view>
 #include <memory>
 #include "Zakaz.hpp"
+#include <iostream>
 
 class IMakeZakaz
 {
@@ -34,12 +35,14 @@ class BaseClient
 		BaseClient& operator=(BaseClient&&) noexcept;
 		virtual ~BaseClient() noexcept;
 		virtual std::unique_ptr<BaseClient> Clone() const = 0;
-		virtual void About();
+		virtual std::string About() const;
 		std::string_view GetName() const;
 		void ZList() const;
 		virtual void Connection1();
 		void Connection2();
 };
+
+std::ostream& operator<<(std::ostream& out, const BaseClient& client);
 
 class FClient : public BaseClient, public IMakeZakaz
 {
@@ -53,7 +56,7 @@ class FClient : public BaseClient, public IMakeZakaz
 		~FClient() noexcept override;
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
-		void About() override;
+		std::string About() const override;
 		void Connection1() override;
 		void Connection2();
 };
@@ -70,7 +73,7 @@ class UClient : public BaseClient, public IMakeZakaz
 		~UClient() noexcept override;
 		std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
 		std::unique_ptr<BaseClient> Clone() const override;
-		void About() override final;
+		std::string About() const override;
 };
 
 class GuestClient : public BaseClient

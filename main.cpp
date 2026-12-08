@@ -4,66 +4,60 @@
 #include <memory>
 #include "error.hpp"
 #include <iostream>
+#include "rubles.hpp"
+#include "calc.hpp"
+#include "manager.hpp"
 using namespace std;
-
-void OrderZ(IMakeZakaz& item, bool how = false)
-{
-	item.MakeZakaz(how);
-}
-
-void OrderZ_ByCast(BaseClient& item, bool how = false)
-{
-	if (auto* order = dynamic_cast<IMakeZakaz*>(&item))
-	{
-		order->MakeZakaz(how);
-	}
-	else
-	{
-		cout << item.GetName() << " cant order because doesnt follow current interface!\n";
-	}
-}
 
 int main()
 {
 	cout << "Demonstration Software\n";
 	{
-		unique_ptr<FClient> fc = make_unique<FClient>("Vlados");
-		unique_ptr<UClient> uc = make_unique<UClient>("GmbH Farben");
-		unique_ptr<GuestClient> gc = make_unique<GuestClient>("Guest_4");
+		cout << std::boolalpha;
 
-		OrderZ(*fc, true);
-		OrderZ(*uc, false);
+		Zakaz z1(0);
+		Zakaz z2(0);
 
-		unique_ptr<BaseClient> fc_test = make_unique<FClient>("Petya");
-		fc_test->Connection1();
-		fc_test->Connection2();
+		cout << "Zakaz 1 this time is same as Zakaz 2? : " << (z1 == z2) << "\n";
 
-		unique_ptr<BaseClient> gc_test = make_unique<GuestClient>("Guest_5");
+		z1.FormZakaz(true);
+		z2.FormZakaz(false, 10);
 
-		OrderZ_ByCast(*fc_test, false);
-		OrderZ_ByCast(*gc_test, false);
+		Cost c1(10, 5);
+		Cost c2(10, 4);
+		Cost c3(10, 5);
 
-		Kurier kur1("Kolya", make_unique<AbilityBicycle>());
-		Kurier kur2("Kirill", make_unique<AbilityCar>());
+		cout << "Cost 1 this time is same as Cost 3? : " << (c1 == c3) << "\n";
+		cout << "Cost 2 smaller than Cost 3? : " << (c2 < c3) << "\n";
 
-		Zakaz z1(10);
+		c3 = c1 + c3;
+		cout << c3;
 
-		kur1.CheckAbility(z1);
-		kur2.CheckAbility(z1);
+		c3 += c3;
+		cout << c3;
 
-		try
-		{
-			OrderZ(*fc, true);
-			OrderZ(*fc, true);
-		}
-		catch (const NoNewOrdersAvailable& error)
-		{
-			std::cout << error.what() << " - order denied by system\n";
-		}
-		catch (const std::exception& error)
-		{
-			std::cout << "Error: " << error.what() << "\n";
-		}
+		unique_ptr<BaseClient> cl1 = make_unique<FClient>("Vlad");
+		unique_ptr<BaseClient> cl2 = make_unique<UClient>("GmbH Random");
+
+		cout << *cl1;
+		cout << *cl2;
+
+		cout << "CalcCost (int) : " << CalcCost(10, 5) << "\n";
+		cout << "CalcCost (double) : " << CalcCost(1.25, 4) << "\n";
+		// cout << CalcCost(string("100"), 2) << "\n"; // ошибка компиляции (концепт Numeric)
+
+		Manager<FClient> FManager("FClients");
+		FManager.Add(make_unique<FClient>("Kolya"));
+		FManager.MassMakeZakaz(false);
+		cout << FManager[0];
+
+		Manager<UClient> UManager("UClients");
+		UManager.Add(make_unique<UClient>("Farben GmbH"));
+
+		Manager<IMakeZakaz> UniversalManager("All Active Clients");
+		UniversalManager.TakeAll(FManager);
+		UniversalManager.TakeAll(UManager);
+		cout << "Total in UniversalManager: " << UniversalManager.Size() << "\n";
 	}
 	cin.get();
 }

@@ -24,6 +24,15 @@ void Zakaz::FormZakaz(bool isspec)
 	cout << "Delivery described #" << m_id << "\n";
 }
 
+void Zakaz::FormZakaz(bool isspec, int weight)
+{
+	m_isSpecial = isspec;
+	m_weight = weight;
+	GloballIDIncrement();
+	m_id = global_id;
+	cout << "Delivery described #" << m_id << "\n";
+}
+
 void Zakaz::aliveStatus()
 {
 	cout << "Delivery #" << m_id << " is alive!\n";
