@@ -2,7 +2,7 @@ namespace DeliveryApp
 {
     public readonly struct Cost : IEquatable<Cost>, IComparable<Cost>
     {
-        public long Kopecks { get; }
+        internal long Kopecks { get; }
         public Cost(long kopecks) => Kopecks = kopecks;
 
         public static Cost operator +(Cost left, Cost right) =>
