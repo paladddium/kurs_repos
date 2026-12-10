@@ -44,7 +44,7 @@ int main()
 
 		cout << "CalcCost (int) : " << CalcCost(10, 5) << "\n";
 		cout << "CalcCost (double) : " << CalcCost(1.25, 4) << "\n";
-		// cout << CalcCost(string("100"), 2) << "\n"; // ошибка компиляции (концепт Numeric)
+		//cout << CalcCost(string("100"), 2) << "\n"; // ошибка компиляции (концепт Numeric)
 
 		Manager<FClient> FManager("FClients");
 		FManager.Add(make_unique<FClient>("Kolya"));
