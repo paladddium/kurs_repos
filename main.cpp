@@ -31,7 +31,7 @@ int main()
 	// ---------------------------------------------------------
 	// 7. Обобщённая лямбда (C++20) для вывода любых контейнеров
 	// ---------------------------------------------------------
-	auto printContainer = [](string_view title, const auto& container) {
+	auto printContainer = [](string_view title, auto&& container) {
 		cout << title << ": ";
 		for (const auto& item : container)
 		{
