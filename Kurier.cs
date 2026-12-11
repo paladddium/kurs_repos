@@ -7,44 +7,40 @@ namespace DeliveryApp
 
     public class AbilityBicycle : IAbility
     {
-        public bool Ability()
-        {
-            return false;
-        }
+        public bool Ability() => false;
     }
 
     public class AbilityCar : IAbility
     {
-        public bool Ability()
-        {
-            return true;
-        }
+        public bool Ability() => true;
     }
 
     public class Kurier : IComparable<Kurier>
     {
         private const int Limit = 2;
-        private int _activeCount = 0;
-        private Zakaz[] _zList = new Zakaz[Limit];
+        private List<Zakaz> _zList = new();
         public string _name { get; private set; }
         private IAbility _ability;
 
+        // Поле-делегат (аналог std::function)
+        public Func<Zakaz, bool>? AbilityPolicy { get; set; }
+
         public string JobGoal { get; set; } = "Коплю на инфинити";
 
-        public Kurier(string name, IAbility ability)
+        public Kurier(string name, IAbility ability, Func<Zakaz, bool>? policy = null)
         {
             _name = name;
             _ability = ability;
+            AbilityPolicy = policy;
             Console.WriteLine($"Kurier {_name} online");
         }
 
         public void GetZakaz(Zakaz z)
         {
-            if (_activeCount < Limit)
+            if (_zList.Count < Limit)
             {
-                _zList[_activeCount] = z;
+                _zList.Add(z);
                 Console.WriteLine($"Courier {_name} got delivery #{z.Id}");
-                _activeCount += 1;
             }
             else
             {
@@ -54,26 +50,8 @@ namespace DeliveryApp
 
         public override string ToString()
         {
-            string status = "";
-
-            for (int i = 0; i < Limit; i++)
-            {
-                if ((_zList[i] != null) && (_zList[i].Id > 0))
-                {
-                    status += $"Zakaz #{_zList[i].Id} is handled";
-                }
-                else
-                {
-                    status += $"{i}th Zakaz was lost";
-                }
-
-                if(i != (Limit - 1))
-                {
-                    status += "\n";
-                }
-            }
-
-            return $"{status}";
+            if (_zList.Count == 0) return $"Kurier {_name}: no active orders";
+            return string.Join("\n", _zList.Select(z => $"Zakaz #{z.Id} is handled"));
         }
 
         public void Dispose()
@@ -83,9 +61,12 @@ namespace DeliveryApp
 
         public bool CheckAbility(Zakaz z)
         {
-            return _ability.Ability();
+            bool canDeliver = AbilityPolicy != null ? AbilityPolicy(z) : _ability.Ability();
+            Console.WriteLine($"Kurier {_name} is {(canDeliver ? "ABLE" : "NOT ABLE")} to realize #{z.Id} zakaz");
+            return canDeliver;
         }
 
-        public int CompareTo(Kurier? other) => string.Compare(_name, other?._name, StringComparison.CurrentCulture);
+        public int CompareTo(Kurier? other) =>
+            string.Compare(_name, other?._name, StringComparison.CurrentCulture);
     }
 }
