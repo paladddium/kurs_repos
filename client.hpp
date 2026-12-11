@@ -4,6 +4,7 @@
 #include <memory>
 #include "Zakaz.hpp"
 #include <iostream>
+#include <vector>
 
 class IMakeZakaz
 {
@@ -16,15 +17,12 @@ class IMakeZakaz
 class BaseClient
 {
 	private:
-		int m_activeCount{ 0 };
 		std::string m_name{};
 
 	protected:
-		static constexpr int MAX_LIMIT{ 2 };
-		std::shared_ptr<Zakaz> m_zList[MAX_LIMIT]{};
+		static constexpr std::size_t MAX_LIMIT{ 2 };
+		std::vector<std::shared_ptr<Zakaz>> m_zList{};
 		bool CheckAbility() const;
-		int GetActiveCount() const;
-		void AddActiveCount();
 		
 	public:
 		BaseClient();
