@@ -8,34 +8,42 @@ namespace DeliveryApp
     public abstract class BaseClient
     {
         protected const int Limit = 2;
-        protected int _activeCount = 0;
-        protected Zakaz[] _zList = new Zakaz[Limit];
+        protected List<Zakaz> _zList = new();
         protected string _name;
+
+        public string Name => _name;
 
         public BaseClient(string Name)
         {
             _name = Name;
             Console.WriteLine($"Client #{_name} online");
-            for (int i = 0; i < Limit; i++)
+        }
+
+        public void GiveZakaz(int index, Kurier kur)
+        {
+            if (index >= 0 && index < _zList.Count)
             {
-                _zList[i] = new Zakaz(0);
+                kur.GetZakaz(_zList[index]);
             }
         }
 
-        public void GiveZakaz(int id, Kurier kur)
+        public void PrintZakaz(int index)
         {
-            if ((id >= 0) && (id < _activeCount))
+            if (index >= 0 && index < _zList.Count)
             {
-                kur.GetZakaz(_zList[id]);
+                Console.WriteLine(_zList[index]);
             }
         }
 
-        public void PrintZakaz(int id)
+        // Демонстрация неявного захвата this в лямбда-выражении
+        public void PrintHeavyOrders(int minWeight)
         {
-            if ((id >= 0) && (id < Limit))
+            var heavy = _zList.FindAll(z =>
             {
-                Console.WriteLine(_zList[id]);
-            }
+                Console.WriteLine($"  [Client {_name}] checking {z}"); // неявный захват this._name
+                return z.Weight >= minWeight;
+            });
+            Console.WriteLine($"Client {_name} has {heavy.Count} orders >= {minWeight}kg");
         }
 
         public virtual string About()
@@ -48,14 +56,10 @@ namespace DeliveryApp
         public BaseClient DeepCopy()
         {
             var copy = (BaseClient)MemberwiseClone();
-            copy._zList = new Zakaz[Limit];
-            for(int i = 0; i < Limit; i++)
+            copy._zList = new List<Zakaz>();
+            foreach (var z in _zList)
             {
-                if (_zList[i] != null)
-                {
-                    copy._zList[i] = new Zakaz(_zList[i].Id);
-                }
-
+                copy._zList.Add(new Zakaz(z.Id));
             }
             return copy;
         }
@@ -73,17 +77,31 @@ namespace DeliveryApp
         public override string ToString() => About();
     }
 
-
     public class FClient : BaseClient, IMakeZakaz
     {
-        public FClient(string Name) : base(Name) {}
+        public FClient(string Name) : base(Name) { }
 
         public void MakeZakaz(bool how = false)
         {
-            if (_activeCount < Limit)
+            if (_zList.Count < Limit)
             {
-                _zList[_activeCount].FormZakaz(how);
-                _activeCount += 1;
+                var z = new Zakaz(0);
+                z.FormZakaz(how);
+                _zList.Add(z);
+            }
+            else
+            {
+                throw new NoNewOrdersAvailableException(_name);
+            }
+        }
+
+        public void MakeZakazWithWeight(bool how, int weight)
+        {
+            if (_zList.Count < Limit)
+            {
+                var z = new Zakaz(0);
+                z.FormZakaz(how, weight);
+                _zList.Add(z);
             }
             else
             {
@@ -115,10 +133,11 @@ namespace DeliveryApp
 
         public void MakeZakaz(bool how = false)
         {
-            if (_activeCount < Limit)
+            if (_zList.Count < Limit)
             {
-                _zList[_activeCount].FormZakaz(how);
-                _activeCount += 1;
+                var z = new Zakaz(0);
+                z.FormZakaz(how);
+                _zList.Add(z);
             }
             else
             {
