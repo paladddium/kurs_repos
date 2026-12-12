@@ -2,64 +2,67 @@
 #include "zakaz.hpp"
 #include "kurier.hpp"
 #include <memory>
-
+#include "error.hpp"
 #include <iostream>
 using namespace std;
+
+void OrderZ(IMakeZakaz& item, bool how = false)
+{
+	item.MakeZakaz(how);
+}
+
+void OrderZ_ByCast(BaseClient& item, bool how = false)
+{
+	if (auto* order = dynamic_cast<IMakeZakaz*>(&item))
+	{
+		order->MakeZakaz(how);
+	}
+	else
+	{
+		cout << item.GetName() << " cant order because doesnt follow current interface!\n";
+	}
+}
 
 int main()
 {
 	cout << "Demonstration Software\n";
 	{
-		unique_ptr<BaseClient> clients[3];
-		clients[0] = make_unique<FClient>("Vlados");
-		clients[1] = make_unique<FClient>("Vladislav");
-		clients[2] = make_unique<UClient>("GmBH Farben");
+		unique_ptr<FClient> fc = make_unique<FClient>("Vlados");
+		unique_ptr<UClient> uc = make_unique<UClient>("GmbH Farben");
+		unique_ptr<GuestClient> gc = make_unique<GuestClient>("Guest_4");
 
-		clients[0]->About();
-		clients[2]->About();
+		OrderZ(*fc, true);
+		OrderZ(*uc, false);
 
-		auto Fcloned = clients[0]->Clone();
+		unique_ptr<BaseClient> fc_test = make_unique<FClient>("Petya");
+		fc_test->Connection1();
+		fc_test->Connection2();
 
-		shared_ptr<Zakaz> z1 = clients[0]->MakeZakaz(true);
-		shared_ptr<Zakaz> z2 = clients[2]->MakeZakaz(true);
+		unique_ptr<BaseClient> gc_test = make_unique<GuestClient>("Guest_5");
 
-		cout << z1->getID() << " is special? " << z1->IsSpecial() << "\n";
-		cout << z2->getID() << " is special? " << z2->IsSpecial() << "\n";
+		OrderZ_ByCast(*fc_test, false);
+		OrderZ_ByCast(*gc_test, false);
 
-		FClient def;
+		Kurier kur1("Kolya", make_unique<AbilityBicycle>());
+		Kurier kur2("Kirill", make_unique<AbilityCar>());
 
-		FClient Forig("Kolya");
-		auto z3 = Forig.MakeZakaz();
-		FClient Fcopy = Forig;
-		z3->FormZakaz();
-		Fcopy.ZList();
+		Zakaz z1(10);
 
-		Zakaz::GloballIDIncrement();
+		kur1.CheckAbility(z1);
+		kur2.CheckAbility(z1);
 
-		UClient Uorig("KB");
-		auto z4 = Uorig.MakeZakaz();
-		UClient Ucopy = Uorig;
-		z4->FormZakaz();
-		Ucopy.ZList();
-
-		Kurier kur1("Nadya");
-		z4->CheckAbility(kur1);
-
-		Uorig = Uorig;
-
-		FClient fmove = move(def);
-		fmove = move(Forig);
-
-		string tName { fmove.GetName() };
-		cout << "First letter in client`s name was: " << tName.substr(0, 1) << "\n";
-		if (tName == "Kolya")
+		try
 		{
-			string t2 = tName + "\n";
-			cout << "Yes, client is " << t2;
+			OrderZ(*fc, true);
+			OrderZ(*fc, true);
 		}
-		if (tName.find("Kol") != string::npos)
+		catch (const NoNewOrdersAvailable& error)
 		{
-			cout << "Yes, his name has 'Kol' part\n";
+			std::cout << error.what() << " - order denied by system\n";
+		}
+		catch (const std::exception& error)
+		{
+			std::cout << "Error: " << error.what() << "\n";
 		}
 	}
 	cin.get();

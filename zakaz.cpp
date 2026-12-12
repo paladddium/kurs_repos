@@ -11,7 +11,7 @@ Zakaz::Zakaz(int id)
 	cout << "Delivery created #" << m_id << "\n";
 }
 
-Zakaz::~Zakaz()
+Zakaz::~Zakaz() noexcept
 {
 	cout << "Delivery #" << m_id << " closed\n";
 }
