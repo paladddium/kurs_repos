@@ -3,9 +3,10 @@ namespace DeliveryApp
     public class Zakaz
     {
         private static int globalID = 0;
+        private int _weight = 0;
         public int Id { get; private set; } = 0;
         private bool _isAlive = false;
-        public bool How {  get; private set; }
+        public bool How { get; private set; } = false;
 
         private static int IncrementID()
         {
@@ -19,7 +20,7 @@ namespace DeliveryApp
             Console.WriteLine($"Delivery created #{Id}");
         }
 
-        public void FormZakaz(bool how = false)
+        public void FormZakaz(bool how)
         {
             Id = IncrementID();
             How = how;
@@ -28,6 +29,18 @@ namespace DeliveryApp
                 Console.WriteLine($"Delivery #{Id} is special");
             }
             Console.WriteLine($"Delivery described #{Id}");
+        }
+
+        public void FormZakaz(bool how, int weight)
+        {
+            Id = IncrementID();
+            How = how;
+            _weight = weight;
+            if (how)
+            {
+                Console.WriteLine($"Delivery #{Id} is special");
+            }
+            Console.WriteLine($"Delivery described #{Id} and has weight: {_weight} kg");
         }
 
         public override string ToString()

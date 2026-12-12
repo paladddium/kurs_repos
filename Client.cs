@@ -69,6 +69,8 @@ namespace DeliveryApp
         {
             Console.WriteLine("LATE CONNECT! BaseClient\n");
         }
+
+        public override string ToString() => About();
     }
 
 
@@ -80,7 +82,7 @@ namespace DeliveryApp
         {
             if (_activeCount < Limit)
             {
-                _zList[_activeCount].FormZakaz();
+                _zList[_activeCount].FormZakaz(how);
                 _activeCount += 1;
             }
             else
