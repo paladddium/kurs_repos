@@ -3,34 +3,69 @@ using System.Runtime.CompilerServices;
 using static System.Console;
 using ClientList = System.Collections.Generic.List<DeliveryApp.BaseClient>;
 
-ClientList clients = new ClientList();
-clients.Add(new FClient("Vlad"));
-clients.Add(new UClient("GmBH Farben"));
-
-foreach (var client in clients)
+void OrderZ(IMakeZakaz order, bool how = false)
 {
-    WriteLine(client.About());
-    client.MakeZakaz(true);
+    order.MakeZakaz(how);
 }
 
-FClient a = new FClient("Client1");
-FClient b = (FClient)a.ShallowCopy();
-FClient c = (FClient)a.DeepCopy();
-
-a.MakeZakaz();
-b.PrintZakaz(0);
-c.PrintZakaz(0);
-
-Kurier kur1 = new Kurier("Nadya");
-Zakaz ztest = new Zakaz(10);
-
-ztest.CheckAbility(kur1);
-
-Zakaz zmatch = new Zakaz(10);
-
-if(ztest.Equals(zmatch))
+void OrderZCheck(BaseClient client, bool how = false)
 {
-    WriteLine($"Two zakazes with id #{ztest.Id} - same");
+    if(client is IMakeZakaz order)
+    {
+        order.MakeZakaz(how);
+    }
+    else
+    {
+        Console.WriteLine("This client type cant order!");
+    }
+}
+
+ClientList clients = new ClientList();
+
+var fc = new FClient("Vlad");
+var uc = new UClient("GmbH Farben");
+var gc = new GuestClient("Guest_4");
+
+OrderZ(fc, false);
+OrderZ(uc, false);
+
+BaseClient bc = fc;
+bc.ConnectEarly();
+bc.ConnectLate();
+
+OrderZCheck(fc, false);
+OrderZCheck(gc, false);
+
+var kur1 = new Kurier("Petya", new AbilityBicycle());
+var kur2 = new Kurier("Kolya", new AbilityCar());
+
+Zakaz z = new Zakaz(10);
+
+z.CheckAbility(kur1);
+z.CheckAbility(kur2);
+
+Kurier[] kuriers = { kur1, kur2 };
+Array.Sort(kuriers);
+Console.WriteLine("Kuriers sort:");
+Console.WriteLine(kuriers[0]._name);
+Console.WriteLine(kuriers[1]._name);
+
+try
+{
+    OrderZ(uc, false);
+    OrderZ(uc, false);
+}
+catch (NoNewOrdersAvailableException e)
+{
+    Console.WriteLine($"{e.Message} - order denied by system");
+}
+catch (Exception e)
+{
+    Console.WriteLine($"Error: {e.Message}");
+}
+finally
+{
+    Console.WriteLine("Order process finished");
 }
 
 Console.ReadLine();
