@@ -1,13 +1,14 @@
 #include "zakaz.hpp"
 #include "kurier.hpp"
 #include <iostream>
+
 using namespace std;
 
 int Zakaz::global_id = 0;
 
 Zakaz::Zakaz(int id)
+	: m_id{ id }
 {
-	m_id = id;
 	cout << "Delivery created #" << m_id << "\n";
 }
 
@@ -38,11 +39,6 @@ void Zakaz::aliveStatus()
 	cout << "Delivery #" << m_id << " is alive!\n";
 }
 
-int Zakaz::getID()
-{
-	return m_id;
-}
-
 void Zakaz::CheckAbility(Kurier& kur)
 {
 	kur.CheckAbility(*this);
@@ -51,9 +47,4 @@ void Zakaz::CheckAbility(Kurier& kur)
 void Zakaz::GloballIDIncrement()
 {
 	global_id++;
-}
-
-bool Zakaz::IsSpecial()
-{
-	return m_isSpecial;
 }

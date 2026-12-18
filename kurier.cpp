@@ -1,20 +1,28 @@
 #include "kurier.hpp"
 #include "zakaz.hpp"
 #include <memory>
-
 #include <iostream>
+#include <utility>
+
 using namespace std;
 
-Kurier::Kurier(string_view name, std::unique_ptr<IAbility> ability)
+Kurier::Kurier(string_view name, std::unique_ptr<IAbility> ability,
+	std::function<bool(const Zakaz&)> policy)
+	: m_ability{ std::move(ability) }
+	, m_abilityPolicy{ std::move(policy) }
+	, m_name{ name }
 {
-	m_ability = std::move(ability);
-	m_name = string(name);
 	cout << "Courier '" << m_name << "' online.\n";
 }
 
 Kurier::~Kurier() noexcept
 {
 	cout << "Courier '" << m_name << "' offline.\n";
+}
+
+void Kurier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
+{
+	m_abilityPolicy = std::move(policy);
 }
 
 void Kurier::getZakaz(shared_ptr<Zakaz> z)
@@ -27,16 +35,15 @@ void Kurier::getZakaz(shared_ptr<Zakaz> z)
 	}
 	else
 	{
-		cout << "Courier'" << m_name << "'tried to get more delivery than he given!\n";
+		cout << "Courier '" << m_name << "' tried to get more delivery than limit!\n";
 	}
 }
 
 void Kurier::checkZakaz() const
 {
-	shared_ptr<Zakaz> ptr_temp;
 	for (int i = 0; i < m_limit; i++)
 	{
-		if (ptr_temp = m_zList[i].lock())
+		if (auto ptr_temp = m_zList[i].lock())
 		{
 			cout << "Zakaz #" << ptr_temp->getID() << " is handled\n";
 		}
@@ -49,7 +56,8 @@ void Kurier::checkZakaz() const
 
 void Kurier::CheckAbility(Zakaz& z)
 {
-	string ability = (m_ability->Ability()) ? "ABLE" : "NOT ABLE";
+	bool canDeliver = m_abilityPolicy ? m_abilityPolicy(z) : (m_ability && m_ability->Ability());
+	string ability = canDeliver ? "ABLE" : "NOT ABLE";
 	cout << "Kurier " << m_name << " is " << ability << " to realize #" << z.getID() << " zakaz\n";
 }
 

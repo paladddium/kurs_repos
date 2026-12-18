@@ -2,6 +2,9 @@
 #include <iostream>
 #include "error.hpp"
 #include <string>
+#include <vector>
+#include <algorithm>
+#include <iterator>
 
 using namespace std;
 
@@ -18,25 +21,16 @@ BaseClient::BaseClient(std::string_view name)
 }
 
 BaseClient::BaseClient(const BaseClient& other)
-	: m_activeCount{other.m_activeCount}
-	, m_name{other.m_name}
+	: m_name{ other.m_name }
+	, m_zList{ other.m_zList }
 {
-	for (int i = 0; i < MAX_LIMIT; ++i)
-	{
-		m_zList[i] = other.m_zList[i];
-	}
 	cout << "BaseClient constructor, copy\n";
 }
 
 BaseClient::BaseClient(BaseClient&& other) noexcept
+	: m_name{ move(other.m_name) }
+	, m_zList{ move(other.m_zList) }
 {
-	m_activeCount = move(other.m_activeCount);
-	other.m_activeCount = 0;
-	m_name = move(other.m_name);
-	for (int i = 0; i < MAX_LIMIT; ++i)
-	{
-		m_zList[i] = move(other.m_zList[i]);
-	}
 	cout << "BaseClient constructor, move\n";
 }
 
@@ -46,29 +40,20 @@ BaseClient& BaseClient::operator=(const BaseClient& other)
 	{
 		return *this;
 	}
-	m_activeCount = other.m_activeCount;
 	m_name = other.m_name;
-	for (int i = 0; i < MAX_LIMIT; ++i)
-	{
-		m_zList[i] = other.m_zList[i];
-	}
+	m_zList = other.m_zList;
 	cout << "BaseClient operator, copy\n";
 	return *this;
 }
 
-BaseClient& BaseClient:: operator=(BaseClient&& other) noexcept
+BaseClient& BaseClient::operator=(BaseClient&& other) noexcept
 {
 	if (this == &other)
 	{
 		return *this;
 	}
-	m_activeCount = move(other.m_activeCount);
-	other.m_activeCount = 0;
 	m_name = move(other.m_name);
-	for (int i = 0; i < MAX_LIMIT; ++i)
-	{
-		m_zList[i] = move(other.m_zList[i]);
-	}
+	m_zList = move(other.m_zList);
 	cout << "BaseClient operator, move\n";
 	return *this;
 }
@@ -81,32 +66,16 @@ BaseClient::~BaseClient() noexcept
 
 bool BaseClient::CheckAbility() const
 {
-	if (m_activeCount < MAX_LIMIT)
+	if (m_zList.size() < MAX_LIMIT)
 	{
 		return true;
 	}
-	else
-	{
-		throw NoNewOrdersAvailable(m_name);
-	}
-}
-
-int BaseClient::GetActiveCount() const
-{
-	return m_activeCount;
+	throw NoNewOrdersAvailable(m_name);
 }
 
 std::string_view BaseClient::GetName() const
 {
 	return m_name;
-}
-
-void BaseClient::AddActiveCount()
-{
-	if (CheckAbility())
-	{
-		m_activeCount++;
-	}
 }
 
 string BaseClient::About() const
@@ -116,12 +85,10 @@ string BaseClient::About() const
 
 void BaseClient::ZList() const
 {
-	for (int i = 0; i < m_activeCount; i++)
-	{
-		cout << "Client: " << this->GetName() << " has: #" << m_zList[i]->getID() << " zakaz\n";
-	}
+	std::ranges::for_each(m_zList, [this](const auto& zakaz) {
+		cout << "Client: " << this->GetName() << " has: #" << zakaz->getID() << " zakaz\n";
+		});
 }
-
 
 FClient::FClient()
 	: BaseClient{}
@@ -163,11 +130,10 @@ FClient::~FClient() noexcept
 std::shared_ptr<Zakaz> FClient::MakeZakaz(bool how)
 {
 	CheckAbility();
-	int x = GetActiveCount();
-	m_zList[x] = make_shared<Zakaz>(0);
-	m_zList[x]->FormZakaz(how);
-	AddActiveCount();
-	return m_zList[x];
+	auto zakaz = make_shared<Zakaz>(0);
+	zakaz->FormZakaz(how);
+	m_zList.push_back(zakaz);
+	return zakaz;
 }
 
 std::unique_ptr<BaseClient> FClient::Clone() const
@@ -195,13 +161,10 @@ UClient::UClient(const UClient& other)
 	: BaseClient{ other }
 {
 	cout << "UClient constructor, copy\n";
-	for (int i = 0; i < MAX_LIMIT; i++)
-	{
-		if (other.m_zList[i] != nullptr)
-		{
-			m_zList[i] = std::make_shared<Zakaz>(*other.m_zList[i]);
-		}
-	}
+	m_zList.clear();
+	std::ranges::transform(other.m_zList, std::back_inserter(m_zList), [](const auto& z) {
+		return z ? std::make_shared<Zakaz>(*z) : nullptr;
+		});
 }
 UClient::UClient(UClient&& other) noexcept
 	: BaseClient{ move(other) }
@@ -210,23 +173,17 @@ UClient::UClient(UClient&& other) noexcept
 }
 UClient& UClient::operator=(const UClient& other)
 {
-	BaseClient::operator=(other);
-	cout << "UClient operator, copy\n";
 	if (this == &other)
 	{
 		return *this;
 	}
-	else
-	{
-		for (int i = 0; i < MAX_LIMIT; i++)
-		{
-			if (other.m_zList[i] != nullptr)
-			{
-				m_zList[i] = std::make_shared<Zakaz>(*other.m_zList[i]);
-			}
-		}
-		return *this;
-	}
+	BaseClient::operator=(other);
+	cout << "UClient operator, copy\n";
+	m_zList.clear();
+	std::ranges::transform(other.m_zList, std::back_inserter(m_zList), [](const auto& z) {
+		return z ? std::make_shared<Zakaz>(*z) : nullptr;
+		});
+	return *this;
 }
 UClient& UClient::operator=(UClient&& other) noexcept
 {
@@ -242,11 +199,10 @@ UClient::~UClient() noexcept
 std::shared_ptr<Zakaz> UClient::MakeZakaz(bool how)
 {
 	CheckAbility();
-	int x = GetActiveCount();
-	m_zList[x] = make_shared<Zakaz>(0);
-	m_zList[x]->FormZakaz(how);
-	AddActiveCount();
-	return m_zList[x];
+	auto zakaz = make_shared<Zakaz>(0);
+	zakaz->FormZakaz(how);
+	m_zList.push_back(zakaz);
+	return zakaz;
 }
 
 std::unique_ptr<BaseClient> UClient::Clone() const
