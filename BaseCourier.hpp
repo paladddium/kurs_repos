@@ -64,6 +64,8 @@ protected:
 	BaseCourier(BaseCourier&&) noexcept = default;
 	BaseCourier& operator=(BaseCourier&&) noexcept = default;
 
+	std::shared_ptr<Zakaz> ReleaseOrder(int orderId);
+
 public:
 	BaseCourier(std::string_view name, TransportType transport,
 		District district, Point startPosition,
@@ -73,7 +75,6 @@ public:
 	[[nodiscard]] virtual std::size_t GetMaxOrders() const = 0;
 	[[nodiscard]] virtual int GetRatePerKm() const = 0;
 	[[nodiscard]] virtual bool CanTakeSpecialOrders() const = 0;
-	[[nodiscard]] virtual bool CanDeclineOrders() const = 0;
 	[[nodiscard]] virtual std::string About() const = 0;
 
 	[[nodiscard]] std::string_view GetName() const { return m_name; }
@@ -85,11 +86,11 @@ public:
 	[[nodiscard]] Cost GetTotalEarnings() const { return m_totalEarnings; }
 	[[nodiscard]] std::size_t GetActiveOrderCount() const;
 	[[nodiscard]] std::size_t GetFreeSlots() const;
+	[[nodiscard]] std::vector<int> GetActiveOrderIds() const;
 
 	void SetAbilityPolicy(std::function<bool(const Zakaz&)> policy);
 	[[nodiscard]] bool CanTakeOrder(const Zakaz& order) const;
 	bool TakeOrder(const std::shared_ptr<Zakaz>& order);
-	std::shared_ptr<Zakaz> DeclineOrder(int orderId);
 	bool CompleteOrder(int orderId, Cost reward);
 
 	void GoOnline();

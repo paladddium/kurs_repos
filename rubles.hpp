@@ -1,5 +1,6 @@
 #pragma once
 
+#include "calc.hpp"
 #include <array>
 #include <compare>
 #include <iostream>
@@ -16,6 +17,9 @@ public:
 	Cost() = default;
 	explicit Cost(long long rubles, int copeks = 0);
 
+	[[nodiscard]] static Cost FromCopeks(long long totalCopeks);
+	[[nodiscard]] long long GetTotalCopeks() const { return m_copeks; }
+
 	Cost& operator+=(Cost other)
 	{
 		m_copeks += other.m_copeks;
@@ -27,6 +31,11 @@ public:
 		left += right;
 		return left;
 	}
+
+	friend Cost operator*(Cost price, double factor);
+	friend Cost operator*(double factor, Cost price) { return price * factor; }
+	friend Cost operator*(Cost price, int count) { return price * static_cast<double>(count); }
+	friend Cost operator*(int count, Cost price) { return price * count; }
 
 	bool operator==(const Cost& other) const = default;
 	auto operator<=>(const Cost& other) const = default;

@@ -28,12 +28,7 @@ CityMap::CityMap()
 	}
 }
 
-Road& CityMap::GetRoadRef(Point a, Point b)
-{
-	return const_cast<Road&>(static_cast<const CityMap&>(*this).GetRoadRef(a, b));
-}
-
-const Road& CityMap::GetRoadRef(Point a, Point b) const
+CityMap::RoadIndex CityMap::GetRoadIndex(Point a, Point b) const
 {
 	if (a.x > b.x || (a.x == b.x && a.y > b.y))
 	{
@@ -53,12 +48,22 @@ const Road& CityMap::GetRoadRef(Point a, Point b) const
 
 	if (b.x == a.x + 1)
 	{
-		const std::size_t idx = static_cast<std::size_t>(a.y * BLOCKS_PER_SIDE + a.x);
-		return m_horizontal[idx];
+		return { true, static_cast<std::size_t>(a.y * BLOCKS_PER_SIDE + a.x) };
 	}
 
-	const std::size_t idx = static_cast<std::size_t>(a.y * GRID_SIZE + a.x);
-	return m_vertical[idx];
+	return { false, static_cast<std::size_t>(a.y * GRID_SIZE + a.x) };
+}
+
+Road& CityMap::GetRoadRef(Point a, Point b)
+{
+	const auto [isHorizontal, index] = GetRoadIndex(a, b);
+	return isHorizontal ? m_horizontal[index] : m_vertical[index];
+}
+
+const Road& CityMap::GetRoadRef(Point a, Point b) const
+{
+	const auto [isHorizontal, index] = GetRoadIndex(a, b);
+	return isHorizontal ? m_horizontal[index] : m_vertical[index];
 }
 
 int CityMap::CountClosedRoadsInBlock(int qx, int qy) const

@@ -20,6 +20,7 @@ std::shared_ptr<Zakaz> FClient::MakeZakaz(Point address, double weight,
 	}
 	CheckCanPlaceOrder();
 	auto order = std::make_shared<Zakaz>(GetDistrict(), address, weight, false, composition);
+	order->SetPaymentMethod(CardPayment{ Cost{}, "4421" });
 	AddOrder(order);
 	return order;
 }

@@ -13,6 +13,11 @@ MotoAutoCourier::MotoAutoCourier(std::string_view name, TransportType transport,
 	}
 }
 
+std::shared_ptr<Zakaz> MotoAutoCourier::DeclineOrder(int orderId)
+{
+	return ReleaseOrder(orderId);
+}
+
 std::string MotoAutoCourier::About() const
 {
 	return "Courier '" + std::string(GetName()) + "' (" + std::string(ToString(GetTransport()))

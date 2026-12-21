@@ -1,8 +1,22 @@
 #include "rubles.hpp"
+#include <cmath>
 
 Cost::Cost(long long rubles, int copeks)
 	: m_copeks{ rubles * 100 + copeks }
 {}
+
+Cost Cost::FromCopeks(long long totalCopeks)
+{
+	Cost c;
+	c.m_copeks = totalCopeks;
+	return c;
+}
+
+Cost operator*(Cost price, double factor)
+{
+	const double scaled = CalcCost(price.m_copeks, factor);
+	return Cost::FromCopeks(std::llround(scaled));
+}
 
 std::ostream& operator<<(std::ostream& out, Cost cost)
 {

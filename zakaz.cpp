@@ -21,9 +21,27 @@ Zakaz::Zakaz(District district, Point address, double weight,
 	}
 }
 
+void Zakaz::MarkAssigned()
+{
+	if (m_status == OrderStatus::Completed)
+	{
+		throw std::logic_error{ "Cannot assign a completed order" };
+	}
+	m_status = OrderStatus::Assigned;
+}
+
+void Zakaz::MarkWaiting()
+{
+	if (m_status == OrderStatus::Completed)
+	{
+		throw std::logic_error{ "Cannot reopen a completed order" };
+	}
+	m_status = OrderStatus::Waiting;
+}
+
 void Zakaz::Close()
 {
-	m_isActive = false;
+	m_status = OrderStatus::Completed;
 }
 
 double Zakaz::CalcWeightCoeff() const
@@ -40,6 +58,6 @@ std::ostream& operator<<(std::ostream& out, const Zakaz& z)
 		<< ", \"" << z.m_composition << "\""
 		<< ", weight=" << z.m_weight << "kg"
 		<< ", special=" << std::boolalpha << z.m_isSpecial
-		<< ", active=" << z.m_isActive << "]";
+		<< ", status=" << ToString(z.m_status) << "]";
 	return out;
 }

@@ -2,6 +2,7 @@
 #include "error.hpp"
 #include "zakaz.hpp"
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -18,6 +19,36 @@ BaseClient::BaseClient(std::string_view name, District district, Point address)
 	{
 		throw std::invalid_argument{ "Client address does not belong to specified district" };
 	}
+}
+
+BaseClient::BaseClient(const BaseClient& other)
+	: m_name{ other.m_name }
+	, m_district{ other.m_district }
+	, m_address{ other.m_address }
+	, m_isOnline{ other.m_isOnline }
+{
+	m_orders.reserve(other.m_orders.size());
+	std::ranges::transform(other.m_orders, std::back_inserter(m_orders), [](const auto& order) {
+		return order ? std::make_shared<Zakaz>(*order) : nullptr;
+	});
+}
+
+BaseClient& BaseClient::operator=(const BaseClient& other)
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+	m_name = other.m_name;
+	m_district = other.m_district;
+	m_address = other.m_address;
+	m_isOnline = other.m_isOnline;
+	m_orders.clear();
+	m_orders.reserve(other.m_orders.size());
+	std::ranges::transform(other.m_orders, std::back_inserter(m_orders), [](const auto& order) {
+		return order ? std::make_shared<Zakaz>(*order) : nullptr;
+	});
+	return *this;
 }
 
 void BaseClient::CheckCanPlaceOrder() const

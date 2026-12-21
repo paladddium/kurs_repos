@@ -15,8 +15,19 @@ std::shared_ptr<Zakaz> UClient::MakeZakaz(Point address, double weight,
 {
 	CheckCanPlaceOrder();
 	auto order = std::make_shared<Zakaz>(GetDistrict(), address, weight, isSpecial, composition);
+	order->SetPaymentMethod(CorporateBill{ std::string(GetName()), "INV-" + std::to_string(order->GetId()) });
 	AddOrder(order);
 	return order;
+}
+
+std::shared_ptr<Zakaz> UClient::MakeExpressZakaz(double weight, std::string_view composition)
+{
+	return MakeZakaz(GetAddress(), weight, true, composition);
+}
+
+std::shared_ptr<Zakaz> UClient::MakeExpressZakaz(Point address, double weight, std::string_view composition)
+{
+	return MakeZakaz(address, weight, true, composition);
 }
 
 std::unique_ptr<BaseClient> UClient::Clone() const

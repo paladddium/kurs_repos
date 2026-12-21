@@ -20,9 +20,9 @@ private:
 	std::vector<std::shared_ptr<Zakaz>> m_orders{};
 
 protected:
-	BaseClient(const BaseClient&) = default;
+	BaseClient(const BaseClient& other);
 	BaseClient(BaseClient&&) noexcept = default;
-	BaseClient& operator=(const BaseClient&) = default;
+	BaseClient& operator=(const BaseClient& other);
 	BaseClient& operator=(BaseClient&&) noexcept = default;
 
 	void CheckCanPlaceOrder() const;

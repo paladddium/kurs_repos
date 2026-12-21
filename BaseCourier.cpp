@@ -32,6 +32,28 @@ void BaseCourier::CleanupInactiveOrders()
 	});
 }
 
+std::shared_ptr<Zakaz> BaseCourier::ReleaseOrder(int orderId)
+{
+	CleanupInactiveOrders();
+	const auto it = std::ranges::find_if(m_orders, [orderId](const std::weak_ptr<Zakaz>& wp) {
+		const auto sp = wp.lock();
+		return sp && sp->GetId() == orderId;
+	});
+
+	if (it == m_orders.end())
+	{
+		return nullptr;
+	}
+
+	auto sp = it->lock();
+	if (sp)
+	{
+		sp->MarkWaiting();
+	}
+	m_orders.erase(it);
+	return sp;
+}
+
 std::size_t BaseCourier::GetActiveOrderCount() const
 {
 	return static_cast<std::size_t>(std::ranges::count_if(m_orders, [](const std::weak_ptr<Zakaz>& wp) {
@@ -46,6 +68,19 @@ std::size_t BaseCourier::GetFreeSlots() const
 	return active >= GetMaxOrders() ? 0 : (GetMaxOrders() - active);
 }
 
+std::vector<int> BaseCourier::GetActiveOrderIds() const
+{
+	std::vector<int> ids;
+	for (const auto& wp : m_orders)
+	{
+		if (const auto sp = wp.lock(); sp && sp->IsActive())
+		{
+			ids.push_back(sp->GetId());
+		}
+	}
+	return ids;
+}
+
 void BaseCourier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
 {
 	m_abilityPolicy = std::move(policy);
@@ -53,7 +88,7 @@ void BaseCourier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
 
 bool BaseCourier::CanTakeOrder(const Zakaz& order) const
 {
-	if (!m_isOnline || !order.IsActive())
+	if (!m_isOnline || order.GetStatus() != OrderStatus::Waiting)
 	{
 		return false;
 	}
@@ -83,44 +118,37 @@ bool BaseCourier::TakeOrder(const std::shared_ptr<Zakaz>& order)
 	{
 		return false;
 	}
+	order->MarkAssigned();
 	m_orders.push_back(order);
 	return true;
-}
-
-std::shared_ptr<Zakaz> BaseCourier::DeclineOrder(int orderId)
-{
-	if (!CanDeclineOrders())
-	{
-		throw CourierDeclineNotAllowedError{ m_name };
-	}
-
-	CleanupInactiveOrders();
-	for (auto it = m_orders.begin(); it != m_orders.end(); ++it)
-	{
-		if (auto sp = it->lock(); sp && sp->GetId() == orderId)
-		{
-			m_orders.erase(it);
-			return sp;
-		}
-	}
-	return nullptr;
 }
 
 bool BaseCourier::CompleteOrder(int orderId, Cost reward)
 {
 	CleanupInactiveOrders();
-	for (auto it = m_orders.begin(); it != m_orders.end(); ++it)
+	const auto it = std::ranges::find_if(m_orders, [orderId](const std::weak_ptr<Zakaz>& wp) {
+		const auto sp = wp.lock();
+		return sp && sp->GetId() == orderId;
+	});
+
+	if (it == m_orders.end())
 	{
-		if (auto sp = it->lock(); sp && sp->GetId() == orderId)
-		{
-			sp->Close();
-			m_position = sp->GetAddress();
-			m_totalEarnings += reward;
-			m_orders.erase(it);
-			return true;
-		}
+		return false;
 	}
-	return false;
+
+	auto sp = it->lock();
+	if (!sp)
+	{
+		m_orders.erase(it);
+		return false;
+	}
+
+	sp->Close();
+	sp->SetReward(reward);
+	m_position = sp->GetAddress();
+	m_totalEarnings += reward;
+	m_orders.erase(it);
+	return true;
 }
 
 void BaseCourier::GoOnline()

@@ -15,6 +15,5 @@ public:
 	[[nodiscard]] std::size_t GetMaxOrders() const override { return MAX_ORDERS; }
 	[[nodiscard]] int GetRatePerKm() const override { return RATE_PER_KM; }
 	[[nodiscard]] bool CanTakeSpecialOrders() const override { return false; }
-	[[nodiscard]] bool CanDeclineOrders() const override { return false; }
 	[[nodiscard]] std::string About() const override;
 };
