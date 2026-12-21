@@ -5,12 +5,18 @@
 #include <stdexcept>
 #include <utility>
 
-BaseClient::BaseClient(std::string_view name)
+BaseClient::BaseClient(std::string_view name, District district, Point address)
 	: m_name{ name }
+	, m_district{ district }
+	, m_address{ address }
 {
 	if (name.empty())
 	{
 		throw std::invalid_argument{ "Client name cannot be empty" };
+	}
+	if (!IsPointInDistrict(address, district))
+	{
+		throw std::invalid_argument{ "Client address does not belong to specified district" };
 	}
 }
 
@@ -29,11 +35,6 @@ void BaseClient::CheckCanPlaceOrder() const
 void BaseClient::AddOrder(std::shared_ptr<Zakaz> order)
 {
 	m_orders.push_back(std::move(order));
-}
-
-void BaseClient::ReplaceOrders(std::vector<std::shared_ptr<Zakaz>> orders)
-{
-	m_orders = std::move(orders);
 }
 
 std::size_t BaseClient::GetActiveOrderCount() const

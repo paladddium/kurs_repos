@@ -34,7 +34,7 @@ public:
 		return *m_clients.at(index);
 	}
 
-	void MassMakeZakaz(int weight = 1, bool isSpecial = false)
+	void MassMakeZakaz(double weight = 1.0, bool isSpecial = false)
 	{
 		for (const auto& client : m_clients)
 		{
