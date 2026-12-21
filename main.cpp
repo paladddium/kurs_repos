@@ -1,69 +1,46 @@
-#include "BaseClient.hpp"
-#include "BaseCourier.hpp"
-#include "CityMap.hpp"
-#include "CityTypes.hpp"
+#include "DeliverySystem.hpp"
+#include "DispatchPolicies.hpp"
 #include "FClient.hpp"
 #include "FootBikeCourier.hpp"
-#include "IDeclinable.hpp"
-#include "IExpressCapable.hpp"
 #include "MotoAutoCourier.hpp"
+#include "RewardPolicies.hpp"
 #include "UClient.hpp"
-#include "rubles.hpp"
-#include "zakaz.hpp"
 
 #include <iostream>
 #include <memory>
-#include <vector>
 
 int main()
 {
-	std::cout << "=== COURIER SYSTEM: STEP 5 (INTERFACES & REFACTOR) ===\n\n";
+	std::cout << "=== COURIER SYSTEM: STEP 6 (POLICIES & DISPATCHER) ===\n\n";
 
-	std::vector<std::unique_ptr<BaseClient>> clients;
-	clients.push_back(std::make_unique<FClient>("Vlad", District::NorthWest, Point{ 1, 2 }));
-	clients.push_back(std::make_unique<UClient>("Office NW", District::NorthWest, Point{ 3, 4 }));
+	DeliverySystem system;
 
-	std::shared_ptr<Zakaz> expressOrder;
-	for (const auto& client : clients)
-	{
-		if (auto* expressCapable = dynamic_cast<IExpressCapable*>(client.get()))
-		{
-			expressOrder = expressCapable->MakeExpressZakaz(12.0, "Urgent package");
-			std::cout << "Express created: " << *expressOrder << "\n";
-		}
-		else
-		{
-			std::cout << client->GetName() << " cannot place express orders (no IExpressCapable)\n";
-		}
-	}
-
-	auto clientCopy = clients[1]->Clone();
-	std::cout << "Cloned client: " << *clientCopy << "\n\n";
-
-	std::vector<std::unique_ptr<BaseCourier>> couriers;
-	couriers.push_back(std::make_unique<FootBikeCourier>(
+	// Сценарий А + Б: два курьера в NorthWest
+	system.RegisterCourier(std::make_unique<FootBikeCourier>(
 		"Alex", TransportType::Bicycle, District::NorthWest, Point{ 0, 0 }));
-	couriers.push_back(std::make_unique<MotoAutoCourier>(
+	system.RegisterCourier(std::make_unique<MotoAutoCourier>(
 		"Max", TransportType::Auto, District::NorthWest, Point{ 1, 1 }));
 
-	couriers[1]->TakeOrder(expressOrder);
-	std::cout << "After assign: " << *expressOrder << "\n";
+	system.RegisterClient(std::make_unique<UClient>("Office NW", District::NorthWest, Point{ 3, 4 }));
 
-	for (const auto& courier : couriers)
-	{
-		if (auto* declinable = dynamic_cast<IDeclinable*>(courier.get()))
-		{
-			auto returned = declinable->DeclineOrder(expressOrder->GetId());
-			std::cout << courier->GetName() << " declined -> " << *returned << "\n";
-		}
-		else
-		{
-			std::cout << courier->GetName() << " cannot decline (no IDeclinable)\n";
-		}
-	}
+	auto ord1 = system.PlaceOrder("Office NW", 8.0, false, "Lunch boxes");
+	system.CourierDeclineOrder("Max", ord1->GetId()); // Max отказывается -> уходит к Alex!
+	system.CompleteOrder("Alex", ord1->GetId());
 
-	const Cost sampleReward = Cost{ 30, 0 } * 4 * 1.2 * 1.4;
-	std::cout << "\nSample Cost multiplication via CalcCost: " << sampleReward << "\n";
+	// Сценарий В: все курьеры выходят, копятся заказы -> заходит один курьер с повышенным спросом
+	system.SetCourierOnline("Alex", false);
+	system.SetCourierOnline("Max", false);
 
+	auto ord2 = system.PlaceOrder("Office NW", Point{ 4, 4 }, 12.0, false, "Monitors");
+	auto ord3 = system.PlaceOrder("Office NW", Point{ 2, 3 }, 6.0, false, "Printers");
+
+	system.SetRewardPolicy(std::make_unique<ExpressBonusRewardPolicy>(Cost{ 100, 0 }));
+	system.SetDispatchPolicy(std::make_unique<NearestCourierDispatchPolicy>());
+
+	system.SetCourierOnline("Alex", true); // Alex заходит -> получает ord2 и ord3 с коэффициентом спроса!
+	system.CompleteOrder("Alex", ord2->GetId());
+	system.CompleteOrder("Alex", ord3->GetId());
+
+	system.PrintSummary();
 	return 0;
 }
