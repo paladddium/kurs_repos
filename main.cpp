@@ -1,46 +1,50 @@
 #include "DeliverySystem.hpp"
-#include "DispatchPolicies.hpp"
-#include "FClient.hpp"
-#include "FootBikeCourier.hpp"
-#include "MotoAutoCourier.hpp"
-#include "RewardPolicies.hpp"
-#include "UClient.hpp"
+#include "EventGenerator.hpp"
 
 #include <iostream>
-#include <memory>
+#include <string>
+#include <vector>
 
-int main()
+int main(int argc, char* argv[])
 {
-	std::cout << "=== COURIER SYSTEM: STEP 6 (POLICIES & DISPATCHER) ===\n\n";
+	std::cout << "=== COURIER DISPATCH SIMULATION (CITY N) ===\n\n";
+
+	const std::string scenarioPath = (argc > 1) ? argv[1] : "events.txt";
 
 	DeliverySystem system;
+	EventGenerator generator;
 
-	// Сценарий А + Б: два курьера в NorthWest
-	system.RegisterCourier(std::make_unique<FootBikeCourier>(
-		"Alex", TransportType::Bicycle, District::NorthWest, Point{ 0, 0 }));
-	system.RegisterCourier(std::make_unique<MotoAutoCourier>(
-		"Max", TransportType::Auto, District::NorthWest, Point{ 1, 1 }));
+	if (!generator.RunFile(scenarioPath, system))
+	{
+		std::cout << "[INFO] File '" << scenarioPath
+			<< "' not found, running built-in demonstration scenario...\n\n";
 
-	system.RegisterClient(std::make_unique<UClient>("Office NW", District::NorthWest, Point{ 3, 4 }));
+		const std::vector<std::string> fallbackScenario{
+			"REGISTER_COURIER Bicycle Alex NorthWest 0 0",
+			"REGISTER_COURIER Auto Max NorthWest 1 1",
+			"REGISTER_FCLIENT Vlad NorthWest 2 2",
+			"REGISTER_UCLIENT OfficeNW NorthWest 3 4",
+			"ROAD_CLOSE 0 0 1 0",
+			"ROAD_CLOSE 0 0 0 1", // проверка Правила 5 (ошибка квартала)
+			"ORDER Vlad 6.0 1 InvalidExpress", // проверка Правила (физлицу нельзя express)
+			"ORDER OfficeNW RANDOM RANDOM Random office supply",
+			"DECLINE Max LAST", // Сценарий Б: отказ мото/авто
+			"COMPLETE Alex LAST",
+			"CLIENT_OFFLINE OfficeNW",
+			"COURIER_OFFLINE Alex",
+			"COURIER_OFFLINE Max",
+			"ORDER OfficeNW 10.0 0 Monitors", // Сценарий В: 0 курьеров -> высокий спрос
+			"ORDER_AT OfficeNW 4 4 15.0 0 Printers",
+			"COURIER_ONLINE Alex",
+			"COMPLETE Alex 3",
+			"COMPLETE Alex 4"
+		};
 
-	auto ord1 = system.PlaceOrder("Office NW", 8.0, false, "Lunch boxes");
-	system.CourierDeclineOrder("Max", ord1->GetId()); // Max отказывается -> уходит к Alex!
-	system.CompleteOrder("Alex", ord1->GetId());
-
-	// Сценарий В: все курьеры выходят, копятся заказы -> заходит один курьер с повышенным спросом
-	system.SetCourierOnline("Alex", false);
-	system.SetCourierOnline("Max", false);
-
-	auto ord2 = system.PlaceOrder("Office NW", Point{ 4, 4 }, 12.0, false, "Monitors");
-	auto ord3 = system.PlaceOrder("Office NW", Point{ 2, 3 }, 6.0, false, "Printers");
-
-	system.SetRewardPolicy(std::make_unique<ExpressBonusRewardPolicy>(Cost{ 100, 0 }));
-	system.SetDispatchPolicy(std::make_unique<NearestCourierDispatchPolicy>());
-
-	system.SetCourierOnline("Alex", true); // Alex заходит -> получает ord2 и ord3 с коэффициентом спроса!
-	system.CompleteOrder("Alex", ord2->GetId());
-	system.CompleteOrder("Alex", ord3->GetId());
+		generator.RunLines(fallbackScenario, system);
+	}
 
 	system.PrintSummary();
+	EventGenerator::PrintObserverReport(system);
+
 	return 0;
 }

@@ -47,7 +47,7 @@ public:
 	void MarkAssigned();
 	void MarkWaiting();
 	void Close();
-	void SetReward(Cost reward) { m_reward = reward; }
+	void SetReward(Cost reward);
 	void SetPaymentMethod(PaymentMethod payment) { m_payment = std::move(payment); }
 
 	[[nodiscard]] int GetId() const { return m_id; }

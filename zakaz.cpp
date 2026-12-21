@@ -1,6 +1,7 @@
 #include "zakaz.hpp"
 #include <algorithm>
 #include <stdexcept>
+#include <variant>
 
 Zakaz::Zakaz(District district, Point address, double weight,
 	bool isSpecial, std::string_view composition)
@@ -42,6 +43,17 @@ void Zakaz::MarkWaiting()
 void Zakaz::Close()
 {
 	m_status = OrderStatus::Completed;
+}
+
+void Zakaz::SetReward(Cost reward)
+{
+	m_reward = reward;
+	std::visit([reward](auto& payment) {
+		if constexpr (requires { payment.amount; })
+		{
+			payment.amount = reward;
+		}
+	}, m_payment);
 }
 
 double Zakaz::CalcWeightCoeff() const
