@@ -1,54 +1,67 @@
 #include "BaseClient.hpp"
-#include "CityMap.hpp"
+#include "BaseCourier.hpp"
 #include "CityTypes.hpp"
-#include "DemandZone.hpp"
 #include "FClient.hpp"
+#include "FootBikeCourier.hpp"
+#include "MotoAutoCourier.hpp"
 #include "UClient.hpp"
 #include "error.hpp"
-#include "kurier.hpp"
+#include "rubles.hpp"
 #include "zakaz.hpp"
 
 #include <iostream>
 #include <memory>
+#include <vector>
 
 int main()
 {
-	std::cout << "=== COURIER SYSTEM: STEP 3 (CITY MAP, BFS & DEMAND ZONE) ===\n\n";
+	std::cout << "=== COURIER SYSTEM: STEP 4 (COURIER HIERARCHY) ===\n\n";
 
-	CityMap city;
-	std::cout << "Initial distance (0,0)->(2,2) in NorthWest: "
-		<< city.FindShortestDistance(Point{ 0, 0 }, Point{ 2, 2 }, District::NorthWest) << " km\n";
+	auto corp = std::make_unique<UClient>("Office NW", District::NorthWest, Point{ 3, 4 });
+	auto expressOrder = corp->MakeZakaz(12.0, true, "Urgent contract");
+	auto regularOrder = corp->MakeZakaz(4.0, false, "Coffee");
 
-	// Закрываем (0,0)-(1,0): в квартале (0,0) закрыта 1 дорога -> ок
-	city.SetRoadStatus(Point{ 0, 0 }, Point{ 1, 0 }, false);
+	std::vector<std::unique_ptr<BaseCourier>> couriers;
+	couriers.push_back(std::make_unique<FootBikeCourier>(
+		"Alex", TransportType::Bicycle, District::NorthWest, Point{ 0, 0 }));
+	couriers.push_back(std::make_unique<MotoAutoCourier>(
+		"Max", TransportType::Auto, District::NorthWest, Point{ 1, 1 }));
 
-	// Пытаемся закрыть вторую дорогу того же квартала (0,0)-(0,1) -> сработает Правило 5
+	for (const auto& c : couriers)
+	{
+		std::cout << *c << "\n";
+	}
+	std::cout << "\n";
+
+	std::cout << "Bike takes express? " << std::boolalpha << couriers[0]->TakeOrder(expressOrder) << "\n";
+	std::cout << "Bike takes regular? " << couriers[0]->TakeOrder(regularOrder) << "\n";
+	std::cout << "Auto takes express? " << couriers[1]->TakeOrder(expressOrder) << "\n";
+
 	try
 	{
-		city.SetRoadStatus(Point{ 0, 0 }, Point{ 0, 1 }, false);
+		couriers[0]->DeclineOrder(regularOrder->GetId());
 	}
-	catch (const RoadRuleViolationError& ex)
+	catch (const CourierDeclineNotAllowedError& ex)
 	{
-		std::cout << "Rule 5 check: " << ex.what() << "\n";
+		std::cout << "Rule check (decline): " << ex.what() << "\n";
 	}
 
-	// Закроем дорогу на пути (1,1)-(2,1) в другом квартале (1,0) и проверим маршрут
-	city.SetRoadStatus(Point{ 1, 1 }, Point{ 2, 1 }, false);
-	const auto path = city.FindShortestPath(Point{ 0, 0 }, Point{ 2, 1 }, District::NorthWest);
-	std::cout << "Detour path (0,0)->(2,1) (" << (path.size() - 1) << " km): ";
-	for (const Point& p : path)
-	{
-		std::cout << p << " ";
-	}
-	std::cout << "\n\n";
+	auto declined = couriers[1]->DeclineOrder(expressOrder->GetId());
+	std::cout << "Auto declined order #" << (declined ? declined->GetId() : -1) << "\n";
 
-	DemandZone zone{ District::NorthWest };
-	zone.UpdateDemand(2, 5); // 40%
-	std::cout << zone << "\n";
-	zone.UpdateDemand(4, 5); // 80%
-	std::cout << zone << "\n";
-	zone.UpdateDemand(2, 0); // курьеров нет
-	std::cout << zone << "\n";
+	try
+	{
+		couriers[0]->GoOffline();
+	}
+	catch (const CourierHasActiveOrdersError& ex)
+	{
+		std::cout << "Rule check (offline): " << ex.what() << "\n";
+	}
+
+	couriers[0]->CompleteOrder(regularOrder->GetId(), Cost{ 120, 0 });
+	couriers[0]->GoOffline();
+	std::cout << couriers[0]->GetName() << " earnings: " << couriers[0]->GetTotalEarnings()
+		<< ", online=" << couriers[0]->IsOnline() << "\n";
 
 	return 0;
 }

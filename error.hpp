@@ -43,3 +43,19 @@ public:
 		: std::runtime_error{ std::string(msg) }
 	{}
 };
+
+class CourierHasActiveOrdersError : public std::runtime_error
+{
+public:
+	explicit CourierHasActiveOrdersError(std::string_view name)
+		: std::runtime_error{ "Courier cannot go offline with active orders: " + std::string(name) }
+	{}
+};
+
+class CourierDeclineNotAllowedError : public std::logic_error
+{
+public:
+	explicit CourierDeclineNotAllowedError(std::string_view name)
+		: std::logic_error{ "Foot/bike courier cannot decline an assigned order: " + std::string(name) }
+	{}
+};
