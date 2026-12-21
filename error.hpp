@@ -8,7 +8,22 @@ class NoNewOrdersAvailable : public std::runtime_error
 {
 public:
 	explicit NoNewOrdersAvailable(std::string_view name)
-		: std::runtime_error{ "Cant order more zakazes by client: "
-		+ std::string(name) }
+		: std::runtime_error{ "Client reached active orders limit: " + std::string(name) }
+	{}
+};
+
+class ClientHasActiveOrdersError : public std::runtime_error
+{
+public:
+	explicit ClientHasActiveOrdersError(std::string_view name)
+		: std::runtime_error{ "Client cannot go offline with active orders: " + std::string(name) }
+	{}
+};
+
+class ExpressOrderNotAllowedError : public std::logic_error
+{
+public:
+	explicit ExpressOrderNotAllowedError(std::string_view name)
+		: std::logic_error{ "Only corporate clients can place express orders: " + std::string(name) }
 	{}
 };

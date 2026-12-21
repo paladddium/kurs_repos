@@ -1,23 +1,19 @@
 #include "kurier.hpp"
 #include "zakaz.hpp"
-#include <memory>
 #include <iostream>
+#include <stdexcept>
 #include <utility>
 
-using namespace std;
-
-Kurier::Kurier(string_view name, std::unique_ptr<IAbility> ability,
+Kurier::Kurier(std::string_view name, std::unique_ptr<IAbility> ability,
 	std::function<bool(const Zakaz&)> policy)
-	: m_ability{ std::move(ability) }
+	: m_name{ name }
+	, m_ability{ std::move(ability) }
 	, m_abilityPolicy{ std::move(policy) }
-	, m_name{ name }
 {
-	cout << "Courier '" << m_name << "' online.\n";
-}
-
-Kurier::~Kurier() noexcept
-{
-	cout << "Courier '" << m_name << "' offline.\n";
+	if (name.empty())
+	{
+		throw std::invalid_argument{ "Courier name cannot be empty" };
+	}
 }
 
 void Kurier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
@@ -25,48 +21,46 @@ void Kurier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
 	m_abilityPolicy = std::move(policy);
 }
 
-void Kurier::getZakaz(shared_ptr<Zakaz> z)
+bool Kurier::CanDeliver(const Zakaz& order) const
 {
-	if (m_activeCount < m_limit)
+	if (m_abilityPolicy)
 	{
-		m_zList[m_activeCount] = z;
-		cout << "Courier '" << m_name << "' got delivery #" << z->getID() << "\n";
-		m_activeCount++;
+		return m_abilityPolicy(order);
 	}
-	else
-	{
-		cout << "Courier '" << m_name << "' tried to get more delivery than limit!\n";
-	}
+	return m_ability && m_ability->CanDeliver(order);
 }
 
-void Kurier::checkZakaz() const
+bool Kurier::TakeOrder(const std::shared_ptr<Zakaz>& order)
 {
-	for (int i = 0; i < m_limit; i++)
+	if (!order || m_activeCount >= MAX_LIMIT || !CanDeliver(*order))
 	{
-		if (auto ptr_temp = m_zList[i].lock())
+		return false;
+	}
+	m_orders[m_activeCount++] = order;
+	return true;
+}
+
+void Kurier::PrintOrders() const
+{
+	for (std::size_t i = 0; i < m_activeCount; ++i)
+	{
+		if (auto active = m_orders[i].lock())
 		{
-			cout << "Zakaz #" << ptr_temp->getID() << " is handled\n";
+			std::cout << "Courier '" << m_name << "' handles " << *active << "\n";
 		}
 		else
 		{
-			cout << i << "th Zakaz was lost\n";
+			std::cout << "Courier '" << m_name << "' slot #" << i << " expired\n";
 		}
 	}
 }
 
-void Kurier::CheckAbility(Zakaz& z)
+bool AbilityBicycle::CanDeliver(const Zakaz& order) const
 {
-	bool canDeliver = m_abilityPolicy ? m_abilityPolicy(z) : (m_ability && m_ability->Ability());
-	string ability = canDeliver ? "ABLE" : "NOT ABLE";
-	cout << "Kurier " << m_name << " is " << ability << " to realize #" << z.getID() << " zakaz\n";
+	return !order.IsSpecial() && order.GetWeight() <= 10;
 }
 
-bool AbilityBicycle::Ability()
-{
-	return false;
-}
-
-bool AbilityCar::Ability()
+bool AbilityCar::CanDeliver(const Zakaz&) const
 {
 	return true;
 }

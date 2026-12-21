@@ -1,0 +1,1035 @@
+==> ./calc.hpp <==
+#pragma once
+#include <concepts>
+
+template <typename T>
+concept Numeric = std::integral<T> || std::floating_point<T>;
+
+[[nodiscard]] double CalcCost(Numeric auto cost, Numeric auto kef)
+{
+	return cost * kef;
+}
+==> ./client.cpp <==
+#include "client.hpp"
+#include <iostream>
+#include "error.hpp"
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <iterator>
+
+using namespace std;
+
+BaseClient::BaseClient()
+{
+	cout << "BaseClient constructor, no parameter\n";
+}
+
+BaseClient::BaseClient(std::string_view name)
+	: m_name{ name }
+{
+	cout << "BaseClient constructor, with parameters\n";
+	cout << "Client '" << m_name << "' online.\n";
+}
+
+BaseClient::BaseClient(const BaseClient& other)
+	: m_name{ other.m_name }
+	, m_zList{ other.m_zList }
+{
+	cout << "BaseClient constructor, copy\n";
+}
+
+BaseClient::BaseClient(BaseClient&& other) noexcept
+	: m_name{ move(other.m_name) }
+	, m_zList{ move(other.m_zList) }
+{
+	cout << "BaseClient constructor, move\n";
+}
+
+BaseClient& BaseClient::operator=(const BaseClient& other)
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+	m_name = other.m_name;
+	m_zList = other.m_zList;
+	cout << "BaseClient operator, copy\n";
+	return *this;
+}
+
+BaseClient& BaseClient::operator=(BaseClient&& other) noexcept
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+	m_name = move(other.m_name);
+	m_zList = move(other.m_zList);
+	cout << "BaseClient operator, move\n";
+	return *this;
+}
+
+BaseClient::~BaseClient() noexcept
+{
+	cout << "BaseClient destructor\n";
+	cout << "Client '" << m_name << "' offline.\n";
+}
+
+bool BaseClient::CheckAbility() const
+{
+	if (m_zList.size() < MAX_LIMIT)
+	{
+		return true;
+	}
+	throw NoNewOrdersAvailable(m_name);
+}
+
+std::string_view BaseClient::GetName() const
+{
+	return m_name;
+}
+
+string BaseClient::About() const
+{
+	return "This is BaseClient about\n";
+}
+
+void BaseClient::ZList() const
+{
+	std::ranges::for_each(m_zList, [this](const auto& zakaz) {
+		cout << "Client: " << this->GetName() << " has: #" << zakaz->getID() << " zakaz\n";
+		});
+}
+
+FClient::FClient()
+	: BaseClient{}
+{
+	cout << "FClient constructor, no parameter\n";
+}
+FClient::FClient(std::string_view name)
+	: BaseClient{ name }
+{
+	cout << "FClient constructor, with parameters\n";
+}
+FClient::FClient(const FClient& other)
+	: BaseClient{ other }
+{
+	cout << "FClient constructor, copy\n";
+}
+FClient::FClient(FClient&& other) noexcept
+	: BaseClient{ move(other) }
+{
+	cout << "FClient constructor, move\n";
+}
+FClient& FClient::operator=(const FClient& other)
+{
+	BaseClient::operator=(other);
+	cout << "FClient operator, copy\n";
+	return *this;
+}
+FClient& FClient::operator=(FClient&& other) noexcept
+{
+	BaseClient::operator=(move(other));
+	cout << "FClient operator, move\n";
+	return *this;
+}
+FClient::~FClient() noexcept
+{
+	cout << "FClient destructor\n";
+}
+
+std::shared_ptr<Zakaz> FClient::MakeZakaz(bool how)
+{
+	CheckAbility();
+	auto zakaz = make_shared<Zakaz>(0);
+	zakaz->FormZakaz(how);
+	m_zList.push_back(zakaz);
+	return zakaz;
+}
+
+std::unique_ptr<BaseClient> FClient::Clone() const
+{
+	cout << "FClient clone\n";
+	return std::make_unique<FClient>(*this);
+}
+
+string FClient::About() const
+{
+	return "About: FClient is BaseClient child, no deep copy\n";
+}
+
+UClient::UClient()
+	: BaseClient{}
+{
+	cout << "UClient constructor, no parameter\n";
+}
+UClient::UClient(std::string_view name)
+	: BaseClient{ name }
+{
+	cout << "UClient constructor, with parameters\n";
+}
+UClient::UClient(const UClient& other)
+	: BaseClient{ other }
+{
+	cout << "UClient constructor, copy\n";
+	m_zList.clear();
+	std::ranges::transform(other.m_zList, std::back_inserter(m_zList), [](const auto& z) {
+		return z ? std::make_shared<Zakaz>(*z) : nullptr;
+		});
+}
+UClient::UClient(UClient&& other) noexcept
+	: BaseClient{ move(other) }
+{
+	cout << "UClient constructor, move\n";
+}
+UClient& UClient::operator=(const UClient& other)
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+	BaseClient::operator=(other);
+	cout << "UClient operator, copy\n";
+	m_zList.clear();
+	std::ranges::transform(other.m_zList, std::back_inserter(m_zList), [](const auto& z) {
+		return z ? std::make_shared<Zakaz>(*z) : nullptr;
+		});
+	return *this;
+}
+UClient& UClient::operator=(UClient&& other) noexcept
+{
+	BaseClient::operator=(move(other));
+	cout << "UClient operator, move\n";
+	return *this;
+}
+UClient::~UClient() noexcept
+{
+	cout << "UClient destructor\n";
+}
+
+std::shared_ptr<Zakaz> UClient::MakeZakaz(bool how)
+{
+	CheckAbility();
+	auto zakaz = make_shared<Zakaz>(0);
+	zakaz->FormZakaz(how);
+	m_zList.push_back(zakaz);
+	return zakaz;
+}
+
+std::unique_ptr<BaseClient> UClient::Clone() const
+{
+	cout << "UClient clone\n";
+	return std::make_unique<UClient>(*this);
+}
+
+string UClient::About() const
+{
+	return "About: UClient is BaseClient child, it HAS deep copy\n";
+}
+
+std::unique_ptr<BaseClient> GuestClient::Clone() const
+{
+	cout << "GuestClient clone\n";
+	return std::make_unique<GuestClient>(*this);
+}
+
+GuestClient::GuestClient(std::string_view name)
+	: BaseClient{ name }
+{
+	cout << "GuestClient constructor, with parameters\n";
+}
+
+void BaseClient::Connection1()
+{
+	cout << "(BaseClient) Its LATE CONNECT\n";
+}
+
+void BaseClient::Connection2()
+{
+	cout << "(BaseClient) Its EARLY CONNECT\n";
+}
+
+void FClient::Connection1()
+{
+	cout << "(FClient) Its LATE CONNECT\n";
+}
+
+void FClient::Connection2()
+{
+	cout << "(FClient) Its EARLY CONNECT\n";
+}
+
+std::ostream& operator<<(std::ostream& out, const BaseClient& client)
+{
+	out << client.About();
+	return out;
+}
+
+==> ./client.hpp <==
+#pragma once
+#include <string>
+#include <string_view>
+#include <memory>
+#include "zakaz.hpp"
+#include <iostream>
+#include <vector>
+
+class IMakeZakaz
+{
+public:
+	virtual ~IMakeZakaz() = default;
+
+	virtual std::shared_ptr<Zakaz> MakeZakaz(bool how = false) = 0;
+};
+
+class BaseClient
+{
+private:
+	std::string m_name{};
+
+protected:
+	static constexpr std::size_t MAX_LIMIT{ 2 };
+	std::vector<std::shared_ptr<Zakaz>> m_zList{};
+	bool CheckAbility() const;
+
+public:
+	BaseClient();
+	BaseClient(std::string_view);
+	BaseClient(const BaseClient&);
+	BaseClient(BaseClient&&) noexcept;
+	BaseClient& operator=(const BaseClient&);
+	BaseClient& operator=(BaseClient&&) noexcept;
+	virtual ~BaseClient() noexcept;
+	virtual std::unique_ptr<BaseClient> Clone() const = 0;
+	virtual std::string About() const;
+	std::string_view GetName() const;
+	void ZList() const;
+	virtual void Connection1();
+	void Connection2();
+};
+
+std::ostream& operator<<(std::ostream& out, const BaseClient& client);
+
+class FClient : public BaseClient, public IMakeZakaz
+{
+public:
+	FClient();
+	FClient(std::string_view);
+	FClient(const FClient&);
+	FClient(FClient&&) noexcept;
+	FClient& operator=(const FClient&);
+	FClient& operator=(FClient&&) noexcept;
+	~FClient() noexcept override;
+	std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
+	std::unique_ptr<BaseClient> Clone() const override;
+	std::string About() const override;
+	void Connection1() override;
+	void Connection2();
+};
+
+class UClient : public BaseClient, public IMakeZakaz
+{
+public:
+	UClient();
+	UClient(std::string_view);
+	UClient(const UClient&);
+	UClient(UClient&&) noexcept;
+	UClient& operator=(const UClient&);
+	UClient& operator=(UClient&&) noexcept;
+	~UClient() noexcept override;
+	std::shared_ptr<Zakaz> MakeZakaz(bool how = false) override;
+	std::unique_ptr<BaseClient> Clone() const override;
+	std::string About() const override;
+};
+
+class GuestClient : public BaseClient
+{
+public:
+	GuestClient(std::string_view);
+	std::unique_ptr<BaseClient> Clone() const override;
+};
+
+==> ./error.hpp <==
+#pragma once
+
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+class NoNewOrdersAvailable : public std::runtime_error
+{
+public:
+	explicit NoNewOrdersAvailable(std::string_view name)
+		: std::runtime_error{ "Cant order more zakazes by client: "
+		+ std::string(name) }
+	{}
+};
+==> ./kurier.cpp <==
+#include "kurier.hpp"
+#include "zakaz.hpp"
+#include <memory>
+#include <iostream>
+#include <utility>
+
+using namespace std;
+
+Kurier::Kurier(string_view name, std::unique_ptr<IAbility> ability,
+	std::function<bool(const Zakaz&)> policy)
+	: m_ability{ std::move(ability) }
+	, m_abilityPolicy{ std::move(policy) }
+	, m_name{ name }
+{
+	cout << "Courier '" << m_name << "' online.\n";
+}
+
+Kurier::~Kurier() noexcept
+{
+	cout << "Courier '" << m_name << "' offline.\n";
+}
+
+void Kurier::SetAbilityPolicy(std::function<bool(const Zakaz&)> policy)
+{
+	m_abilityPolicy = std::move(policy);
+}
+
+void Kurier::getZakaz(shared_ptr<Zakaz> z)
+{
+	if (m_activeCount < m_limit)
+	{
+		m_zList[m_activeCount] = z;
+		cout << "Courier '" << m_name << "' got delivery #" << z->getID() << "\n";
+		m_activeCount++;
+	}
+	else
+	{
+		cout << "Courier '" << m_name << "' tried to get more delivery than limit!\n";
+	}
+}
+
+void Kurier::checkZakaz() const
+{
+	for (int i = 0; i < m_limit; i++)
+	{
+		if (auto ptr_temp = m_zList[i].lock())
+		{
+			cout << "Zakaz #" << ptr_temp->getID() << " is handled\n";
+		}
+		else
+		{
+			cout << i << "th Zakaz was lost\n";
+		}
+	}
+}
+
+void Kurier::CheckAbility(Zakaz& z)
+{
+	bool canDeliver = m_abilityPolicy ? m_abilityPolicy(z) : (m_ability && m_ability->Ability());
+	string ability = canDeliver ? "ABLE" : "NOT ABLE";
+	cout << "Kurier " << m_name << " is " << ability << " to realize #" << z.getID() << " zakaz\n";
+}
+
+bool AbilityBicycle::Ability()
+{
+	return false;
+}
+
+bool AbilityCar::Ability()
+{
+	return true;
+}
+
+==> ./kurier.hpp <==
+#pragma once
+#include <string>
+#include <string_view>
+#include <memory>
+#include <functional>
+#include <array>
+
+class Zakaz;
+
+class IAbility
+{
+public:
+	virtual ~IAbility() = default;
+	virtual bool Ability() = 0;
+};
+
+class AbilityBicycle : public IAbility
+{
+public:
+	bool Ability() override;
+};
+
+class AbilityCar : public IAbility
+{
+public:
+	bool Ability() override;
+};
+
+class Kurier
+{
+private:
+	static constexpr int m_limit = 2;
+	int m_activeCount = 0;
+	std::unique_ptr<IAbility> m_ability;
+	// 6. std::function в поле для гибкого задания поведения лямбдой
+	std::function<bool(const Zakaz&)> m_abilityPolicy;
+	std::array<std::weak_ptr<Zakaz>, m_limit> m_zList{};
+	std::string m_name;
+
+public:
+	Kurier(std::string_view name, std::unique_ptr<IAbility> ability,
+		std::function<bool(const Zakaz&)> policy = nullptr);
+	~Kurier() noexcept;
+
+	void SetAbilityPolicy(std::function<bool(const Zakaz&)> policy);
+	void getZakaz(std::shared_ptr<Zakaz>);
+	void checkZakaz() const;
+	void CheckAbility(Zakaz&);
+};
+
+==> ./main.cpp <==
+#include "client.hpp"
+#include "zakaz.hpp"
+#include "kurier.hpp"
+#include "error.hpp"
+#include "rubles.hpp"
+#include "calc.hpp"
+#include "manager.hpp"
+
+#include <iostream>
+#include <memory>
+#include <vector>
+#include <list>
+#include <map>
+#include <algorithm>
+#include <ranges>
+#include <iterator>
+#include <variant>
+
+using namespace std;
+
+template <typename... Handlers>
+struct Overloaded : Handlers...
+{
+	using Handlers::operator()...;
+};
+
+int main()
+{
+	cout << "=== LAB 07: STL CONTAINERS, ALGORITHMS & LAMBDAS ===\n\n";
+
+	// ---------------------------------------------------------
+	// 7. Обобщённая лямбда (C++20) для вывода любых контейнеров
+	// ---------------------------------------------------------
+	auto printContainer = [](string_view title, auto&& container) {
+		cout << title << ": ";
+		for (const auto& item : container)
+		{
+			cout << item << " | ";
+		}
+		cout << "\n";
+		};
+
+	// ---------------------------------------------------------
+	// 1. КОНТЕЙНЕРЫ (array, vector, list, map, span)
+	// ---------------------------------------------------------
+	cout << "--- 1. Containers ---\n";
+
+	// std::array + std::span
+	printContainer("Base tariffs (std::array)", BASE_TARIFFS);
+	cout << "Sum of all tariffs (std::span): " << CalcTotalCost(BASE_TARIFFS) << "\n";
+	cout << "Sum of first 2 tariffs (std::span subview): "
+		<< CalcTotalCost(std::span{ BASE_TARIFFS }.first(2)) << "\n\n";
+
+	// Полиморфный std::vector<std::unique_ptr<BaseClient>>
+	vector<unique_ptr<BaseClient>> clients;
+	clients.push_back(make_unique<FClient>("Vlad"));
+	clients.push_back(make_unique<UClient>("GmbH Random"));
+	clients.push_back(make_unique<GuestClient>("Anonymous"));
+	clients.push_back(make_unique<FClient>("Anna"));
+
+	cout << "\nPolymorphic clients in std::vector:\n";
+	for (const auto& cl : clients)
+	{
+		cout << "  " << cl->GetName() << " -> " << *cl;
+	}
+
+	// Работа Manager из ЛР 6 (внутри тоже std::vector<std::unique_ptr<T>>)
+	Manager<FClient> FManager("FClients");
+	FManager.Add(make_unique<FClient>("Kolya"));
+	FManager.MassMakeZakaz(false);
+
+	Manager<UClient> UManager("UClients");
+	UManager.Add(make_unique<UClient>("Farben GmbH"));
+
+	Manager<IMakeZakaz> UniversalManager("All Active Clients");
+	UniversalManager.TakeAll(FManager);
+	UniversalManager.TakeAll(UManager);
+	cout << "Total in UniversalManager: " << UniversalManager.Size() << "\n";
+
+	// std::list: очередь заказов в диспетчерской (частое удаление из середины)
+	list<shared_ptr<Zakaz>> dispatchQueue;
+	auto z1 = make_shared<Zakaz>(); z1->FormZakaz(false, 5);
+	auto z2 = make_shared<Zakaz>(); z2->FormZakaz(true, 25);
+	auto z3 = make_shared<Zakaz>(); z3->FormZakaz(false, 2);
+	auto z4 = make_shared<Zakaz>(); z4->FormZakaz(true, 15);
+	dispatchQueue.push_back(z1);
+	dispatchQueue.push_back(z2);
+	dispatchQueue.push_back(z3);
+	dispatchQueue.push_back(z4);
+
+	// std::map: баланс/долг клиентов по имени (сортировка по ключу)
+	map<string, Cost> clientDebts{
+		{ "Vlad", Cost{ 300, 0 } },
+		{ "GmbH Random", Cost{ 1200, 50 } }
+	};
+	clientDebts["Anna"] += Cost{ 600, 0 };
+
+	cout << "\nClient debts (std::map, sorted by name):\n";
+	for (const auto& [name, debt] : clientDebts)
+	{
+		cout << "  " << name << ": " << debt << "\n";
+	}
+
+	// ---------------------------------------------------------
+	// 2 & 4. АЛГОРИТМЫ И ЛЯМБДА-ФУНКЦИИ
+	// ---------------------------------------------------------
+	cout << "\n--- 2 & 4. Algorithms & Lambdas ---\n";
+
+	vector<shared_ptr<Zakaz>> orders(dispatchQueue.begin(), dispatchQueue.end());
+
+	// std::sort (по весу заказа)
+	ranges::sort(orders, [](const auto& a, const auto& b) {
+		return a->GetWeight() < b->GetWeight();
+		});
+	cout << "Sorted orders by weight:\n";
+	for (const auto& z : orders) cout << "  " << *z << "\n";
+
+	// std::min_element и std::max_element
+	auto byWeight = [](const auto& a, const auto& b) {
+		return a->GetWeight() < b->GetWeight();
+		};
+	auto lightest = ranges::min_element(orders, byWeight);
+	auto heaviest = ranges::max_element(orders, byWeight);
+	cout << "Lightest: " << **lightest << "\n";
+	cout << "Heaviest: " << **heaviest << "\n";
+
+	// std::find (в std::list) и std::find_if (в std::vector)
+	auto foundInList = ranges::find(dispatchQueue, z3);
+	if (foundInList != dispatchQueue.end())
+	{
+		cout << "Found in std::list via std::find: " << **foundInList << "\n";
+		dispatchQueue.erase(foundInList);
+	}
+
+	auto firstHeavy = ranges::find_if(orders, [](const auto& z) {
+		return z->GetWeight() > 10;
+		});
+	if (firstHeavy != orders.end())
+	{
+		cout << "First order > 10kg (find_if): " << **firstHeavy << "\n";
+	}
+
+	// std::any_of
+	bool hasSpecial = ranges::any_of(orders, [](const auto& z) {
+		return z->IsSpecial();
+		});
+	cout << "Any special orders? " << boolalpha << hasSpecial << "\n";
+
+	// std::copy и std::copy_if
+	vector<shared_ptr<Zakaz>> archiveCopy;
+	ranges::copy(orders, back_inserter(archiveCopy));
+
+	vector<shared_ptr<Zakaz>> specialOrders;
+	ranges::copy_if(orders, back_inserter(specialOrders), [](const auto& z) {
+		return z->IsSpecial();
+		});
+	cout << "Copied special orders count (copy_if): " << specialOrders.size() << "\n";
+
+	// std::transform (расчёт стоимости каждого заказа)
+	vector<Cost> orderCosts;
+	ranges::transform(orders, back_inserter(orderCosts), [](const auto& z) {
+		if (z->GetWeight() > 20) return GetTariff(TariffType::eHeavy);
+		if (z->IsSpecial()) return GetTariff(TariffType::eExpress);
+		return GetTariff(TariffType::eStandard);
+		});
+	printContainer("Calculated costs (transform)", orderCosts);
+
+	// std::views::filter и std::views::transform
+	auto heavySpecialIds = orders
+		| views::filter([](const auto& z) { return z->IsSpecial() && z->GetWeight() >= 15; })
+		| views::transform([](const auto& z) { return z->getID(); });
+	printContainer("IDs of heavy special orders (views)", heavySpecialIds);
+
+	// std::remove_if + erase
+	auto removedRange = ranges::remove_if(orders, [](const auto& z) {
+		return z->GetWeight() < 5;
+		});
+	orders.erase(removedRange.begin(), removedRange.end());
+	cout << "Orders remaining after remove_if + erase (weight >= 5kg): " << orders.size() << "\n";
+
+	// ---------------------------------------------------------
+	// 5. ЗАХВАТ ПЕРЕМЕННЫХ (по значению vs по ссылке + [this])
+	// ---------------------------------------------------------
+	cout << "\n--- 5. Variable Capture ---\n";
+
+	int weightThreshold = 10;
+	auto countByValue = [weightThreshold](const auto& z) {
+		return z->GetWeight() > weightThreshold;
+		};
+	auto countByRef = [&weightThreshold](const auto& z) {
+		return z->GetWeight() > weightThreshold;
+		};
+
+	weightThreshold = 20;
+
+	cout << "Threshold changed 10 -> 20 after lambda creation:\n";
+	cout << "  Captured by value [weightThreshold] (checks > 10): "
+		<< ranges::count_if(archiveCopy, countByValue) << "\n";
+	cout << "  Captured by ref [&weightThreshold]   (checks > 20): "
+		<< ranges::count_if(archiveCopy, countByRef) << "\n";
+
+	// Захват [this] внутри BaseClient::ZList()
+	auto clientWithOrders = make_unique<FClient>("Dmitry");
+	clientWithOrders->MakeZakaz(true);
+	clientWithOrders->ZList();
+
+	// ---------------------------------------------------------
+	// 3. std::variant + std::visit
+	// ---------------------------------------------------------
+	cout << "\n--- 3. std::variant & std::visit ---\n";
+
+	vector<PaymentMethod> payments{
+		CashPayment{ Cost{ 300, 0 } },
+		CardPayment{ Cost{ 600, 0 }, "8841" },
+		CorporateBill{ "GmbH Random", "INV-2026-09" }
+	};
+
+	for (const auto& p : payments)
+	{
+		visit(Overloaded{
+			[](const CashPayment& cash) {
+				cout << "  Paid by Cash: " << cash.amount << "\n";
+			},
+			[](const CardPayment& card) {
+				cout << "  Paid by Card (*" << card.cardMask << "): " << card.amount << "\n";
+			},
+			[](const CorporateBill& bill) {
+				cout << "  Corporate invoice #" << bill.invoiceNumber
+					 << " for " << bill.companyName << "\n";
+			}
+			}, p);
+	}
+
+	// ---------------------------------------------------------
+	// 6. std::function в поле (смена поведения лямбдой)
+	// ---------------------------------------------------------
+	cout << "\n--- 6. std::function in field ---\n";
+
+	Kurier bikeCourier("Alex", make_unique<AbilityBicycle>(), [](const Zakaz& z) {
+		return z.GetWeight() <= 5;
+		});
+
+	bikeCourier.CheckAbility(*z1); // 5 кг -> ABLE
+	bikeCourier.CheckAbility(*z2); // 25 кг -> NOT ABLE
+
+	cout << "Updating courier policy via lambda...\n";
+	bikeCourier.SetAbilityPolicy([](const Zakaz& z) {
+		return z.GetWeight() <= 30;
+		});
+
+	bikeCourier.CheckAbility(*z2); // 25 кг -> теперь ABLE!
+
+	cout << "\n=== END OF PROGRAM ===\n";
+	return 0;
+}
+
+==> ./manager.hpp <==
+#pragma once
+#include <concepts>
+#include <vector>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include "client.hpp"
+
+template <typename T>
+	requires std::derived_from<T, IMakeZakaz>
+
+class Manager
+{
+private:
+	std::string m_title{};
+	std::vector<std::unique_ptr<T>> m_clients{};
+
+public:
+	explicit Manager(std::string_view title)
+		: m_title{ title }
+	{}
+
+	void Add(std::unique_ptr<T> client)
+	{
+		m_clients.push_back(std::move(client));
+	}
+
+	[[nodiscard]] std::size_t Size() const
+	{
+		return m_clients.size();
+	}
+
+	T& operator[](std::size_t index)
+	{
+		return *m_clients.at(index);
+	}
+
+	void MassMakeZakaz(bool isSpecial = false)
+	{
+		for (const auto& client : m_clients)
+		{
+			client->MakeZakaz(isSpecial);
+		}
+	}
+
+	std::vector<std::unique_ptr<T>> ReleaseAll()
+	{
+		return std::exchange(m_clients, {});
+	}
+
+	template <typename U>
+		requires std::derived_from<U, T>
+	void TakeAll(Manager<U>& other)
+	{
+		for (auto& client : other.ReleaseAll())
+		{
+			m_clients.push_back(std::move(client));
+		}
+	}
+};
+
+==> ./README.md <==
+Тема: "Проектирование автоматизированной системы по распределению заказов для курьерской службы"
+
+Студент: Губин Л.А. 
+Группа: ПИ-52
+
+Команда сборки и запуска: "g++ -std=c++20 -Wall -Wextra *.cpp -o app.exe && ./app.exe"
+
+Заголовки:
+client.hpp - заголовок класса (клиент)
+zakaz.hpp - заголовок класса (заказ)
+kurier.hpp - заголовок класса (курьер)
+
+Реализации:
+client.cpp - реализация класса (клиент)
+zakaz.cpp - реализация класса (заказ)
+kurier.cpp - реализация класса (курьер)
+
+Тестовая программа:
+main.cpp
+==> ./rubles.cpp <==
+#include "rubles.hpp"
+#include <iostream>
+#include <string>
+
+using namespace std;
+
+Cost::Cost(long long rubles, int copeks)
+	: m_copeks{ rubles * 100 + copeks }
+{
+}
+
+ostream& operator<<(ostream& out, Cost cost)
+{
+	long long rub = cost.m_copeks / 100;
+	long long cop = cost.m_copeks % 100;
+	out << rub << "." << (cop < 10 ? "0" : "") << cop << " rub.";
+	return out;
+}
+
+==> ./rubles.hpp <==
+#pragma once
+#include <compare>
+#include <iostream>
+#include <array>
+#include <span>
+#include <variant>
+#include <string>
+
+class Cost
+{
+private:
+	long long m_copeks{ 0 };
+
+public:
+	Cost() = default;
+	explicit Cost(long long rubles, int copeks = 0);
+
+	Cost& operator+=(Cost other)
+	{
+		m_copeks += other.m_copeks;
+		return *this;
+	}
+
+	friend Cost operator+(Cost left, Cost right)
+	{
+		left += right;
+		return left;
+	}
+
+	bool operator==(const Cost& other) const
+	{
+		return m_copeks == other.m_copeks;
+	}
+
+	auto operator<=>(const Cost&) const = default;
+
+	friend std::ostream& operator<<(std::ostream& out, Cost cost);
+};
+
+// 1. std::array: фиксированные тарифы (Обычный, Срочный, Тяжеловесный)
+enum class TariffType
+{
+	eStandard,
+	eExpress,
+	eHeavy
+};
+
+inline const std::array<Cost, 3> BASE_TARIFFS{
+	Cost{ 300, 0 },
+	Cost{ 600, 0 },
+	Cost{ 1000, 0 }
+};
+
+inline Cost GetTariff(TariffType type)
+{
+	return BASE_TARIFFS[static_cast<std::size_t>(type)];
+}
+
+// 1. std::span: подсчёт суммы по любому непрерывному диапазону (array, vector, срез)
+inline Cost CalcTotalCost(std::span<const Cost> costs)
+{
+	Cost total{};
+	for (const Cost& c : costs)
+	{
+		total += c;
+	}
+	return total;
+}
+
+// 3. std::variant: варианты оплаты доставки
+struct CashPayment
+{
+	Cost amount{};
+};
+
+struct CardPayment
+{
+	Cost amount{};
+	std::string cardMask{};
+};
+
+struct CorporateBill
+{
+	std::string companyName{};
+	std::string invoiceNumber{};
+};
+
+using PaymentMethod = std::variant<CashPayment, CardPayment, CorporateBill>;
+
+==> ./zakaz.cpp <==
+#include "zakaz.hpp"
+#include "kurier.hpp"
+#include <iostream>
+
+using namespace std;
+
+int Zakaz::global_id = 0;
+
+Zakaz::Zakaz(int id)
+	: m_id{ id }
+{
+	cout << "Delivery created #" << m_id << "\n";
+}
+
+Zakaz::~Zakaz() noexcept
+{
+	cout << "Delivery #" << m_id << " closed\n";
+}
+
+void Zakaz::FormZakaz(bool isspec)
+{
+	m_isSpecial = isspec;
+	GloballIDIncrement();
+	m_id = global_id;
+	cout << "Delivery described #" << m_id << "\n";
+}
+
+void Zakaz::FormZakaz(bool isspec, int weight)
+{
+	m_isSpecial = isspec;
+	m_weight = weight;
+	GloballIDIncrement();
+	m_id = global_id;
+	cout << "Delivery described #" << m_id << "\n";
+}
+
+void Zakaz::aliveStatus()
+{
+	cout << "Delivery #" << m_id << " is alive!\n";
+}
+
+void Zakaz::CheckAbility(Kurier& kur)
+{
+	kur.CheckAbility(*this);
+}
+
+void Zakaz::GloballIDIncrement()
+{
+	global_id++;
+}
+
+==> ./zakaz.hpp <==
+#pragma once
+#include <iostream>
+
+class Kurier;
+
+class Zakaz
+{
+private:
+	static int global_id;
+	int m_id{ 0 };
+	bool m_isSpecial{ false };
+	int m_weight{ 0 };
+
+public:
+	Zakaz(int id = 0);
+	~Zakaz() noexcept;
+
+	static void GloballIDIncrement();
+	void FormZakaz(bool isspec);
+	void FormZakaz(bool isspec, int weight);
+	void aliveStatus();
+
+	[[nodiscard]] int getID() const { return m_id; }
+	[[nodiscard]] bool IsSpecial() const { return m_isSpecial; }
+	[[nodiscard]] int GetWeight() const { return m_weight; }
+
+	void CheckAbility(Kurier&);
+
+	bool operator==(const Zakaz& other) const
+	{
+		return m_id == other.m_id;
+	}
+
+	friend std::ostream& operator<<(std::ostream& out, const Zakaz& z)
+	{
+		out << "Zakaz #" << z.m_id << " (special=" << std::boolalpha << z.m_isSpecial
+			<< ", weight=" << z.m_weight << "kg)";
+		return out;
+	}
+};

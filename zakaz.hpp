@@ -1,40 +1,32 @@
 #pragma once
-#include <iostream>
 
-class Kurier;
+#include <iostream>
 
 class Zakaz
 {
 private:
-	static int global_id;
+	inline static int s_nextId{ 0 };
+
 	int m_id{ 0 };
-	bool m_isSpecial{ false };
 	int m_weight{ 0 };
+	bool m_isSpecial{ false };
+	bool m_isActive{ true };
 
 public:
-	Zakaz(int id = 0);
-	~Zakaz() noexcept;
+	explicit Zakaz(int weight = 1, bool isSpecial = false);
+	~Zakaz() = default;
 
-	static void GloballIDIncrement();
-	void FormZakaz(bool isspec);
-	void FormZakaz(bool isspec, int weight);
-	void aliveStatus();
+	void Close();
 
-	[[nodiscard]] int getID() const { return m_id; }
-	[[nodiscard]] bool IsSpecial() const { return m_isSpecial; }
+	[[nodiscard]] int GetId() const { return m_id; }
 	[[nodiscard]] int GetWeight() const { return m_weight; }
-
-	void CheckAbility(Kurier&);
+	[[nodiscard]] bool IsSpecial() const { return m_isSpecial; }
+	[[nodiscard]] bool IsActive() const { return m_isActive; }
 
 	bool operator==(const Zakaz& other) const
 	{
 		return m_id == other.m_id;
 	}
 
-	friend std::ostream& operator<<(std::ostream& out, const Zakaz& z)
-	{
-		out << "Zakaz #" << z.m_id << " (special=" << std::boolalpha << z.m_isSpecial
-			<< ", weight=" << z.m_weight << "kg)";
-		return out;
-	}
+	friend std::ostream& operator<<(std::ostream& out, const Zakaz& z);
 };

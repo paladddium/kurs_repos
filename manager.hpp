@@ -1,15 +1,15 @@
 #pragma once
+
+#include "IMakeZakaz.hpp"
 #include <concepts>
-#include <vector>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
-#include "client.hpp"
+#include <vector>
 
 template <typename T>
 	requires std::derived_from<T, IMakeZakaz>
-
 class Manager
 {
 private:
@@ -26,21 +26,19 @@ public:
 		m_clients.push_back(std::move(client));
 	}
 
-	[[nodiscard]] std::size_t Size() const
-	{
-		return m_clients.size();
-	}
+	[[nodiscard]] std::size_t Size() const { return m_clients.size(); }
+	[[nodiscard]] std::string_view GetTitle() const { return m_title; }
 
 	T& operator[](std::size_t index)
 	{
 		return *m_clients.at(index);
 	}
 
-	void MassMakeZakaz(bool isSpecial = false)
+	void MassMakeZakaz(int weight = 1, bool isSpecial = false)
 	{
 		for (const auto& client : m_clients)
 		{
-			client->MakeZakaz(isSpecial);
+			client->MakeZakaz(weight, isSpecial);
 		}
 	}
 

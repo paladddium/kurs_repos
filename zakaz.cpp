@@ -1,50 +1,27 @@
 #include "zakaz.hpp"
-#include "kurier.hpp"
-#include <iostream>
+#include <stdexcept>
 
-using namespace std;
-
-int Zakaz::global_id = 0;
-
-Zakaz::Zakaz(int id)
-	: m_id{ id }
+Zakaz::Zakaz(int weight, bool isSpecial)
+	: m_id{ ++s_nextId }
+	, m_weight{ weight }
+	, m_isSpecial{ isSpecial }
 {
-	cout << "Delivery created #" << m_id << "\n";
+	if (weight <= 0)
+	{
+		throw std::invalid_argument{ "Order weight must be positive" };
+	}
 }
 
-Zakaz::~Zakaz() noexcept
+void Zakaz::Close()
 {
-	cout << "Delivery #" << m_id << " closed\n";
+	m_isActive = false;
 }
 
-void Zakaz::FormZakaz(bool isspec)
+std::ostream& operator<<(std::ostream& out, const Zakaz& z)
 {
-	m_isSpecial = isspec;
-	GloballIDIncrement();
-	m_id = global_id;
-	cout << "Delivery described #" << m_id << "\n";
-}
-
-void Zakaz::FormZakaz(bool isspec, int weight)
-{
-	m_isSpecial = isspec;
-	m_weight = weight;
-	GloballIDIncrement();
-	m_id = global_id;
-	cout << "Delivery described #" << m_id << "\n";
-}
-
-void Zakaz::aliveStatus()
-{
-	cout << "Delivery #" << m_id << " is alive!\n";
-}
-
-void Zakaz::CheckAbility(Kurier& kur)
-{
-	kur.CheckAbility(*this);
-}
-
-void Zakaz::GloballIDIncrement()
-{
-	global_id++;
+	out << "Zakaz #" << z.m_id
+		<< " (special=" << std::boolalpha << z.m_isSpecial
+		<< ", weight=" << z.m_weight << "kg"
+		<< ", active=" << z.m_isActive << ")";
+	return out;
 }
