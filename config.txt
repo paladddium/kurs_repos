@@ -1,0 +1,20 @@
+# Настройки генератора событий (Наблюдатель может менять переменные перед запуском)
+steps=35
+initial_clients=4
+initial_couriers=4
+seed=0
+
+# Веса вероятностей событий на каждом шаге симуляции
+weight_client=15
+weight_courier=15
+weight_order=35
+weight_delivery=25
+weight_road=10
+
+# Вероятности (от 0.0 до 1.0)
+express_chance=0.35
+decline_chance=0.25
+
+# Объекты поведения: reward (standard | express), dispatch (priority | nearest)
+reward_policy=standard
+dispatch_policy=priority

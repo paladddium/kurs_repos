@@ -2,27 +2,54 @@
 
 #include <random>
 #include <string>
-#include <vector>
 
 class DeliverySystem;
+
+struct GeneratorConfig
+{
+	int steps{ 35 };
+	int initialClients{ 4 };
+	int initialCouriers{ 4 };
+	unsigned int seed{ 0 };
+
+	int weightClient{ 15 };
+	int weightCourier{ 15 };
+	int weightOrder{ 35 };
+	int weightDelivery{ 25 };
+	int weightRoad{ 10 };
+
+	double expressChance{ 0.35 };
+	double declineChance{ 0.25 };
+
+	std::string rewardPolicy{ "standard" };
+	std::string dispatchPolicy{ "priority" };
+};
 
 class EventGenerator
 {
 private:
+	GeneratorConfig m_config{};
 	std::mt19937 m_rng{};
-	int m_lastOrderId{ 0 };
+	int m_clientCounter{ 0 };
+	int m_courierCounter{ 0 };
 
-	[[nodiscard]] double GenerateRandomWeight();
-	[[nodiscard]] bool GenerateRandomSpecial();
-	[[nodiscard]] int ResolveOrderId(const std::string& token) const;
+	void SpawnRandomClient(DeliverySystem& system);
+	void SpawnRandomCourier(DeliverySystem& system);
+
+	void TriggerClientEvent(DeliverySystem& system);
+	void TriggerCourierEvent(DeliverySystem& system);
+	void TriggerOrderEvent(DeliverySystem& system);
+	void TriggerDeliveryEvent(DeliverySystem& system);
+	void TriggerRoadEvent(DeliverySystem& system);
+
+	[[nodiscard]] int RandomInt(int minVal, int maxVal);
+	[[nodiscard]] double RandomWeight();
 
 public:
-	EventGenerator();
-	explicit EventGenerator(unsigned int seed);
+	explicit EventGenerator(GeneratorConfig config = {});
 
-	bool RunFile(const std::string& filePath, DeliverySystem& system);
-	void RunLines(const std::vector<std::string>& lines, DeliverySystem& system);
-	void ProcessLine(const std::string& line, DeliverySystem& system);
+	[[nodiscard]] static GeneratorConfig LoadConfig(const std::string& filePath, bool& loaded);
+	void RunSimulation(DeliverySystem& system);
 
 	static void PrintObserverReport(const DeliverySystem& system);
 };
