@@ -1,74 +1,54 @@
 #include "BaseClient.hpp"
+#include "CityMap.hpp"
 #include "CityTypes.hpp"
+#include "DemandZone.hpp"
 #include "FClient.hpp"
 #include "UClient.hpp"
-#include "calc.hpp"
 #include "error.hpp"
 #include "kurier.hpp"
-#include "manager.hpp"
-#include "rubles.hpp"
 #include "zakaz.hpp"
 
 #include <iostream>
 #include <memory>
-#include <ranges>
-#include <variant>
-#include <vector>
-
-template <typename... Handlers>
-struct Overloaded : Handlers...
-{
-	using Handlers::operator()...;
-};
 
 int main()
 {
-	std::cout << "=== COURIER SYSTEM: STEP 2 (DISTRICTS & ORDERS) ===\n\n";
+	std::cout << "=== COURIER SYSTEM: STEP 3 (CITY MAP, BFS & DEMAND ZONE) ===\n\n";
 
-	auto individual = std::make_unique<FClient>("Vlad", District::NorthWest, Point{ 1, 2 });
-	auto corporate = std::make_unique<UClient>("GmbH Random", District::SouthEast, Point{ 6, 7 });
+	CityMap city;
+	std::cout << "Initial distance (0,0)->(2,2) in NorthWest: "
+		<< city.FindShortestDistance(Point{ 0, 0 }, Point{ 2, 2 }, District::NorthWest) << " km\n";
 
-	auto o1 = individual->MakeZakaz(6.5, false, "Lunch box");
-	auto o2 = corporate->MakeZakaz(Point{ 5, 6 }, 18.0, true, "Office documents");
+	// Закрываем (0,0)-(1,0): в квартале (0,0) закрыта 1 дорога -> ок
+	city.SetRoadStatus(Point{ 0, 0 }, Point{ 1, 0 }, false);
 
-	std::cout << *individual << "\n";
-	std::cout << *corporate << "\n";
-	std::cout << *o1 << " | weightCoeff=" << o1->CalcWeightCoeff() << "\n";
-	std::cout << *o2 << " | weightCoeff=" << o2->CalcWeightCoeff() << "\n\n";
-
+	// Пытаемся закрыть вторую дорогу того же квартала (0,0)-(0,1) -> сработает Правило 5
 	try
 	{
-		individual->MakeZakaz(3.0, true);
+		city.SetRoadStatus(Point{ 0, 0 }, Point{ 0, 1 }, false);
 	}
-	catch (const ExpressOrderNotAllowedError& ex)
+	catch (const RoadRuleViolationError& ex)
 	{
-		std::cout << "Rule check: " << ex.what() << "\n";
+		std::cout << "Rule 5 check: " << ex.what() << "\n";
 	}
 
-	try
+	// Закроем дорогу на пути (1,1)-(2,1) в другом квартале (1,0) и проверим маршрут
+	city.SetRoadStatus(Point{ 1, 1 }, Point{ 2, 1 }, false);
+	const auto path = city.FindShortestPath(Point{ 0, 0 }, Point{ 2, 1 }, District::NorthWest);
+	std::cout << "Detour path (0,0)->(2,1) (" << (path.size() - 1) << " km): ";
+	for (const Point& p : path)
 	{
-		individual->GoOffline();
+		std::cout << p << " ";
 	}
-	catch (const ClientHasActiveOrdersError& ex)
-	{
-		std::cout << "Rule check: " << ex.what() << "\n";
-	}
+	std::cout << "\n\n";
 
-	o1->Close();
-	individual->GoOffline();
-	std::cout << individual->GetName() << " online: " << std::boolalpha << individual->IsOnline() << "\n\n";
-
-	Manager<FClient> fManager("Individual Clients");
-	fManager.Add(std::make_unique<FClient>("Anna", District::NorthEast, Point{ 6, 2 }));
-	fManager.MassMakeZakaz(4.0, false);
-
-	Manager<IMakeZakaz> allClients("All Active Clients");
-	allClients.TakeAll(fManager);
-	std::cout << "Managed active clients: " << allClients.Size() << "\n";
-
-	Kurier bikeCourier("Alex", std::make_unique<AbilityBicycle>());
-	std::cout << "Bike courier takes express 18kg? " << bikeCourier.TakeOrder(o2) << "\n";
-	std::cout << "Bike courier takes closed 6.5kg? " << bikeCourier.TakeOrder(o1) << "\n";
+	DemandZone zone{ District::NorthWest };
+	zone.UpdateDemand(2, 5); // 40%
+	std::cout << zone << "\n";
+	zone.UpdateDemand(4, 5); // 80%
+	std::cout << zone << "\n";
+	zone.UpdateDemand(2, 0); // курьеров нет
+	std::cout << zone << "\n";
 
 	return 0;
 }

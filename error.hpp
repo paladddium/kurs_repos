@@ -27,3 +27,19 @@ public:
 		: std::logic_error{ "Only corporate clients can place express orders: " + std::string(name) }
 	{}
 };
+
+class RoadRuleViolationError : public std::runtime_error
+{
+public:
+	explicit RoadRuleViolationError(std::string_view msg)
+		: std::runtime_error{ std::string(msg) }
+	{}
+};
+
+class NoRouteAvailableError : public std::runtime_error
+{
+public:
+	explicit NoRouteAvailableError(std::string_view msg)
+		: std::runtime_error{ std::string(msg) }
+	{}
+};
