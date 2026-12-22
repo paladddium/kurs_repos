@@ -1,50 +1,75 @@
 #include "zakaz.hpp"
-#include "kurier.hpp"
-#include <iostream>
+#include <algorithm>
+#include <stdexcept>
+#include <variant>
 
-using namespace std;
-
-int Zakaz::global_id = 0;
-
-Zakaz::Zakaz(int id)
-	: m_id{ id }
+Zakaz::Zakaz(District district, Point address, double weight,
+	bool isSpecial, std::string_view composition)
+	: m_id{ ++s_nextId }
+	, m_district{ district }
+	, m_address{ address }
+	, m_composition{ composition.empty() ? "Standard order" : std::string(composition) }
+	, m_weight{ weight }
+	, m_isSpecial{ isSpecial }
 {
-	cout << "Delivery created #" << m_id << "\n";
+	if (!IsPointInDistrict(address, district))
+	{
+		throw std::invalid_argument{ "Order address does not belong to specified district" };
+	}
+	if (weight <= 0.0)
+	{
+		throw std::invalid_argument{ "Order weight must be positive" };
+	}
 }
 
-Zakaz::~Zakaz() noexcept
+void Zakaz::MarkAssigned()
 {
-	cout << "Delivery #" << m_id << " closed\n";
+	if (m_status == OrderStatus::Completed)
+	{
+		throw std::logic_error{ "Cannot assign a completed order" };
+	}
+	m_status = OrderStatus::Assigned;
 }
 
-void Zakaz::FormZakaz(bool isspec)
+void Zakaz::MarkWaiting()
 {
-	m_isSpecial = isspec;
-	GloballIDIncrement();
-	m_id = global_id;
-	cout << "Delivery described #" << m_id << "\n";
+	if (m_status == OrderStatus::Completed)
+	{
+		throw std::logic_error{ "Cannot reopen a completed order" };
+	}
+	m_status = OrderStatus::Waiting;
 }
 
-void Zakaz::FormZakaz(bool isspec, int weight)
+void Zakaz::Close()
 {
-	m_isSpecial = isspec;
-	m_weight = weight;
-	GloballIDIncrement();
-	m_id = global_id;
-	cout << "Delivery described #" << m_id << "\n";
+	m_status = OrderStatus::Completed;
 }
 
-void Zakaz::aliveStatus()
+void Zakaz::SetReward(Cost reward)
 {
-	cout << "Delivery #" << m_id << " is alive!\n";
+	m_reward = reward;
+	std::visit([reward](auto& payment) {
+		if constexpr (requires { payment.amount; })
+		{
+			payment.amount = reward;
+		}
+	}, m_payment);
 }
 
-void Zakaz::CheckAbility(Kurier& kur)
+double Zakaz::CalcWeightCoeff() const
 {
-	kur.CheckAbility(*this);
+	const double capped = std::min(m_weight, 25.0);
+	const int steps = static_cast<int>(capped) / 5;
+	return 1.0 + static_cast<double>(steps) * 0.1;
 }
 
-void Zakaz::GloballIDIncrement()
+std::ostream& operator<<(std::ostream& out, const Zakaz& z)
 {
-	global_id++;
+	out << "Zakaz #" << z.m_id
+		<< " [" << z.m_district << " " << z.m_address
+		<< ", \"" << z.m_composition << "\""
+		<< ", weight=" << z.m_weight << "kg"
+		<< ", special=" << std::boolalpha << z.m_isSpecial
+		<< ", status=" << ToString(z.m_status) << "]";
+	return out;
 }

@@ -1,10 +1,11 @@
 #pragma once
+
 #include <concepts>
 
 template <typename T>
 concept Numeric = std::integral<T> || std::floating_point<T>;
 
-[[nodiscard]] double CalcCost(Numeric auto cost, Numeric auto kef)
+[[nodiscard]] constexpr double CalcCost(Numeric auto cost, Numeric auto coeff)
 {
-	return cost * kef;
+	return static_cast<double>(cost) * static_cast<double>(coeff);
 }
